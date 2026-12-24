@@ -9,8 +9,8 @@
         box-sizing: border-box;
       }
       body {
-        background: #edf1ef;
-        color: #193535;
+        background: #eef5fa;
+        color: #15334b;
         font: 15px/1.45 system-ui,sans-serif;
         margin: 0 auto;
         padding: 18px;
@@ -38,7 +38,7 @@
       }
       small, .hint {
         font-size: 13px;
-        color: #496461;
+        color: #48647a;
       }
       main {
         display: grid;
@@ -49,7 +49,7 @@
 
       section, article {
         background: white;
-        border: 1px solid #d6e1de;
+        border: 1px solid #d4e3ef;
         border-radius: 16px;
         padding: 18px;
       }
@@ -64,14 +64,14 @@
         min-width: 0;
       }
       legend, header small {
-        color: #006956;
+        color: #196998;
         font-weight: 700;
         letter-spacing: 1.5px;
         font-size: 12px;
         padding: 0;
       }
       legend {
-        border-top: 1px solid #d6e1de;
+        border-top: 1px solid #d4e3ef;
         padding-top: 12px;
         width: 100%;
       }
@@ -88,7 +88,7 @@
       }
 
       input, select, button {
-        accent-color: #007461;
+        accent-color: #2C84B6;
         color: inherit;
         font: inherit;
         width: 100%;
@@ -96,8 +96,8 @@
         display: block;
         padding: 7px;
         border-radius: 7px;
-        border: 1px solid #b9cdca;
-        background: #fafcfb;
+        border: 1px solid #b6ccdd;
+        background: #f8fbfe;
         margin-top: 4px;
       }
       input[type=range] {
@@ -106,7 +106,7 @@
       }
 
       button {
-        background: #006c5b;
+        background: #2C84B6;
         color: white;
         border: 0;
         font-weight: 600;
@@ -122,11 +122,11 @@
         opacity: .42;
         cursor: default;
       }
-      #dry, #sample, #fit {
-        background: #e2f1eb;
-        color: #005947;
+      #dry, #fit {
+        background: #e3f2fc;
+        color: #15547c;
       }
-      #sample, #fit {
+      #fit {
         padding: 7px;
         font-size: 13px;
       }
@@ -145,7 +145,7 @@
         margin: 8px 0;
       }
       output {
-        color: #006956;
+        color: #196998;
         font-weight: 650;
       }
 
@@ -155,7 +155,7 @@
       #status {
         border-radius: 8px;
         padding: 10px;
-        background: #e8f4ee;
+        background: #eaf5fd;
       }
       #status.bad, .warn {
         background: #fff1dc;
@@ -185,6 +185,24 @@
       }
       li {
         margin: 5px 0;
+      }
+      [hidden] { display: none !important; }
+      #browse { margin: 10px 0 5px; }
+      #files { overflow-wrap: anywhere; }
+      #files button {
+        width: auto;
+        padding: 3px 8px;
+        margin: 0;
+        color: #15547c;
+        background: #e3f2fc;
+      }
+      #files .row { margin: 6px 0; }
+      .swatch {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        margin-right: 4px;
       }
       @media (max-width: 800px) {
         main {
@@ -227,11 +245,20 @@
             <select id="design">
               <option>Calibration square</option>
               <option selected>Alpine lake · CC0</option>
-              <option>My image</option>
+              <option>My images</option>
             </select>
           </label>
-          <input aria-label="Choose local image" type="file" accept="image/png,image/jpeg,image/webp" id="upload">
-          <button id="sample">Save CC0 test image · PNG</button>
+          <input hidden multiple type="file" accept="image/png,image/jpeg,image/webp" id="upload">
+          <button id="browse">Browse images…</button>
+          <small id="notice" role="status">Select one or more files. Browse again to add more.</small>
+          <div id="files"></div>
+          <div id="layout" hidden>
+            <div class="pair">
+              <label>Columns<input id="columns" type="number" min="1" value="2"></label>
+              <label>Gutter (mm)<input id="gutter" type="number" min="0" max="50" step="any" value="4"></label>
+            </div>
+            <small>Images fit equal cells in file order. Size and anchor apply to the entire grid.</small>
+          </div>
           <div class="pair">
             <label>
               Longest side (mm)
@@ -257,16 +284,16 @@
           <div class="pair">
             <label>
               Tip X (mm)
-              <input id="px" type="number" value="110" min="0" max="220" step="any">
+              <input id="px" type="number" value="85" min="0" max="170" step="any">
             </label>
             <label>
               Tip Y (mm)
               <input id="py" type="number" value="110" min="0" max="220" step="any">
             </label>
           </div>
-          <button id="fit">Centre artwork on plate</button>
+          <button id="fit">Centre in 170 × 220 mm area</button>
           <small>
-            Preview coordinates use the actual tip on the bed. Jog it there yourself. Exports
+            The rightmost 50 mm are reserved for the pen offset. Jog the actual tip to the indicated position. Exports
             start relative to the tip, regardless of nozzle offset.
           </small>
         </fieldset>
@@ -277,6 +304,8 @@
             <select id="mode">
               <option>Solid black · scan lines</option>
               <option>Shading · wave lines</option>
+              <option>Pencil · four pressure levels</option>
+              <option>Pencil · density hatching</option>
             </select>
           </label>
           <div class="pair">
@@ -293,13 +322,44 @@
             Spacing sets the distance between row centres. Tip width simulates your measured
             mark in the preview only.
           </small>
+          <small id="technique"></small>
           <label class="row" for="cut">Black threshold <output id="level">140</output>
           </label>
           <input type="range" min="1" max="254" value="140" id="cut">
         </fieldset>
         <fieldset>
-          <legend>04 &nbsp; PENCIL PRESSURE</legend>
-          <label>
+          <legend>04 &nbsp; MOTION</legend>
+          <div class="pair">
+            <label>Z hop (mm)<input id="hop" type="number" min="0.1" max="10" step="0.001" value="1.5"></label>
+            <label>Pen speed (mm/s)<input id="speed" type="number" min="1" max="100" step="0.1" value="18"></label>
+          </div>
+          <small>
+            Hop is measured above first contact. The raised check uses the same lift.
+            Changing the design or technique resets the drawing speed.
+          </small>
+        </fieldset>
+        <fieldset>
+          <legend>05 &nbsp; PENCIL PRESSURE</legend>
+          <div id="shades" hidden>
+            <small>Extra downward travel from contact (mm). White areas stay blank. Preview tones are illustrative.</small>
+            <div class="pair">
+              <label><span class="swatch" style="background: #b1bbc3"></span>Light
+                <input id="shade0" type="number" min="0" max="0.1" step="0.001" value="0.000">
+              </label>
+              <label><span class="swatch" style="background: #7c8993"></span>Mid-light
+                <input id="shade1" type="number" min="0" max="0.1" step="0.001" value="0.025">
+              </label>
+            </div>
+            <div class="pair">
+              <label><span class="swatch" style="background: #455461"></span>Mid-dark
+                <input id="shade2" type="number" min="0" max="0.1" step="0.001" value="0.050">
+              </label>
+              <label><span class="swatch" style="background: #141b20"></span>Dark
+                <input id="shade3" type="number" min="0" max="0.1" step="0.001" value="0.075">
+              </label>
+            </div>
+          </div>
+          <label id="singlePressure">
             Extra downward travel
             <select id="pressure">
               <option value="0">0.00 mm · first contact</option>
@@ -311,7 +371,8 @@
           </label>
           <p class="warn">
             Use zero for rigid mounts. Extra travel requires free spring movement and nozzle
-            clearance. Start at zero and test on scrap. Force depends on your holder.
+            clearance. Use density hatching for a rigid pencil. Test on scrap and check that
+            the lowest requested Z stays within the printer’s travel limits. Force depends on your holder.
           </p>
         </fieldset>
       </section>
@@ -324,7 +385,7 @@
         <div class="row">
           <small>
             <b class="dot">⊕</b> Tip at start · click plate to move</small>
-          <small>10 mm grid · front at bottom</small>
+          <small>10 mm grid · right 50 mm excluded</small>
         </div>
         <p id="info"></p>
         <p id="status" role="status"></p>
@@ -344,8 +405,8 @@
               travel, clips and tool offset separately.
             </li>
             <li>
-              Run the raised check first. Both files return to the start, 3 mm up. Lower back to
-              contact before every file. If motors release, repeat setup.
+              The raised check returns to the starting XYZ. A plot returns to the start with the pen lifted.
+              Recheck position if motors release. Files leave relative mode active (G91).
             </li>
           </ol>
         </details>
@@ -428,143 +489,185 @@
       }
       alpine(demo.getContext('2d'));
 
-      // Design order matches the select menu. Default sizes are in millimetres.
-      const images = [null, demo, null],
-        fileNames = ['square', 'lake', 'custom'],
-        defaultSizes = [20, 140, 100];
-      let paths = [],
-        box = [],
-        widthMm = 0,
-        heightMm = 0,
-        ready = false;
+      const uploads = [];
+      const defaultSizes = [20, 140, 100];
+      const inkColors = ['#b1bbc3', '#7c8993', '#455461', '#141b20'];
       const numberInput = id => Number($(id).value);
+      const validInputs = ids => ids.every(id => $(id).value !== '' && $(id).checkValidity());
+      const pressureMode = () => design.selectedIndex !== 0 && mode.selectedIndex === 2;
+      let paths = [];
+      let box = [];
+      let widthMm = 0;
+      let heightMm = 0;
+      let ready = false;
+      let loading = false;
 
-      function aspectRatio() {
-        let im = images[design.selectedIndex];
-        return im ? im.width / im.height : 1;
+      // Keep a single image's aspect ratio. Multiple images share a grid of square cells.
+      function layoutImages(images, size) {
+        if (images.length < 2) {
+          const image = images[0];
+          const ratio = image ? image.width / image.height : 1;
+          widthMm = size * Math.min(1, ratio);
+          heightMm = size / Math.max(1, ratio);
+          return [{ image, x: 0, y: 0, width: widthMm, height: heightMm }];
+        }
+
+        const columns = Math.min(images.length, numberInput('columns'));
+        const rows = Math.ceil(images.length / columns);
+        const gap = numberInput('gutter');
+        const longest = Math.max(rows, columns);
+        const cell = (size - (longest - 1) * gap) / longest;
+        widthMm = columns * cell + (columns - 1) * gap;
+        heightMm = rows * cell + (rows - 1) * gap;
+
+        return images.map((image, index) => {
+          const scale = cell / Math.max(image.width, image.height);
+          const width = image.width * scale;
+          const height = image.height * scale;
+          return {
+            image, width, height,
+            x: (index % columns) * (cell + gap) + (cell - width) / 2,
+            y: Math.floor(index / columns) * (cell + gap) + (cell - height) / 2
+          };
+        });
       }
 
       function centre() {
-        let ratioValue = aspectRatio(),
-          sizeMm = numberInput('size'),
-          anchorIndex = $('anchor').selectedIndex;
-        $('px').value = +(110 - anchorIndex * sizeMm * Math.min(1, ratioValue) / 2).toFixed(5);
-        $('py').value = +(110 - anchorIndex * sizeMm / Math.max(1, ratioValue) / 2).toFixed(5);
+        const corner = $('anchor').selectedIndex === 1;
+        $('px').value = +(85 - (corner ? widthMm / 2 : 0)).toFixed(5);
+        $('py').value = +(110 - (corner ? heightMm / 2 : 0)).toFixed(5);
       }
 
-      // Build strokes in image coordinates, then translate them to the starting tip position.
-      function render(keepPercent = false) {
+      // Sample each image separately so wave lines never cross the gutters.
+      function traceImage(tile, addStroke) {
+        const { image, width, height } = tile;
+        const raster = document.createElement('canvas');
+        const columns = raster.width = Math.ceil(width * 6);
+        const pixelRows = raster.height = Math.ceil(height * 6);
+        const context = raster.getContext('2d');
+        context.fillStyle = 'white';
+        context.fillRect(0, 0, columns, pixelRows);
+        context.drawImage(image, 0, 0, columns, pixelRows);
+        const data = context.getImageData(0, 0, columns, pixelRows).data;
+        const technique = mode.selectedIndex;
+        const threshold = numberInput('cut');
+        const rows = Math.max(1, Math.round(height / numberInput('gap')));
+        const pitch = height / rows;
+        let previous = null;
+
+        function gray(x, y) {
+          const row = Math.min(pixelRows - 1, Math.floor(y / height * pixelRows));
+          const column = Math.min(columns - 1, Math.floor(x / width * columns));
+          const offset = 4 * (row * columns + column);
+          return .299 * data[offset] + .587 * data[offset + 1] + .114 * data[offset + 2];
+        }
+
+        function toneAt(value, row) {
+          if (technique === 0) return value < threshold ? 3 : -1;
+          if (value >= 245) return -1;
+          const tone = 3 - Math.floor(value * 4 / 245);
+          // Density hatching fills one to four rows per group without changing Z pressure.
+          if (technique === 3) return [0, 2, 1, 3][row % 4] <= tone ? 3 : -1;
+          return tone;
+        }
+
+        for (let row = 0; row < rows; row++) {
+          const y = (row + .5) * pitch;
+          if (technique === 1) {
+            const points = [];
+            const segments = Math.ceil(width / .44);
+            for (let i = 0; i <= segments; i++) {
+              const x = i * width / segments;
+              const darkness = Math.max(0, 1 - gray(x, y) / 220);
+              points.push([x, y + (i % 2 ? 1 : -1) * pitch * .48 * darkness ** 2]);
+            }
+            addStroke(row % 2 ? points.reverse() : points, 3);
+            continue;
+          }
+
+          // Close the last run at the right edge, even if the final pixel is dark.
+          const runs = [];
+          let start = 0;
+          let active = -1;
+          for (let i = 0; i <= columns; i++) {
+            const next = i === columns ? -1 : toneAt(gray((i + .5) * width / columns, y), row);
+            if (next === active) continue;
+            if (active >= 0) {
+              runs.push({ tone: active, points: [[start * width / columns, y], [i * width / columns, y]] });
+            }
+            active = next;
+            start = i;
+          }
+          if (row % 2) runs.reverse().forEach(run => run.points.reverse());
+
+          // Join aligned scan lines only within this image and at the same pressure.
+          for (const run of runs) {
+            const end = previous?.points.at(-1);
+            if (end && previous.tone === run.tone && end[1] !== y &&
+                Math.abs(end[1] - y) < pitch * 1.1 && Math.abs(end[0] - run.points[0][0]) < .22) {
+              previous.points.push(...run.points);
+            } else {
+              if (previous) addStroke(previous.points, previous.tone);
+              previous = run;
+            }
+          }
+        }
+        if (previous) addStroke(previous.points, previous.tone);
+      }
+
+      function render(keepPercent = false, recenter = false) {
         ready = false;
         paths = [];
         box = [];
         widthMm = heightMm = 0;
-        let designIndex = design.selectedIndex,
-          image = images[designIndex],
-          sizeMm = numberInput('size'),
-          spacingMm = numberInput('gap'),
-          waveMode = mode.selectedIndex;
-        $('mode').disabled = !designIndex;
-        $('gap').disabled = !designIndex;
-        $('cut').disabled = !designIndex || !!waveMode;
+        const index = design.selectedIndex;
+        const images = index === 2 ? uploads.map(item => item.image) : index === 1 ? [demo] : [];
+        const size = numberInput('size');
+        $('layout').hidden = images.length < 2;
+        mode.disabled = $('gap').disabled = index === 0;
+        $('cut').disabled = !index || mode.selectedIndex !== 0;
         $('level').textContent = $('cut').value;
-        $('scale').value = sizeMm;
-        if (keepPercent !== true) {
-          $('pct').value = +(sizeMm / defaultSizes[designIndex] * 100).toFixed(3);
+        $('shades').hidden = !pressureMode();
+        $('singlePressure').hidden = pressureMode();
+        $('technique').textContent = index ? [
+          ' Pixels below the threshold are drawn.',
+          ' Darker pixels produce wider waves.',
+          ' Four grey bands use the four travel settings below.',
+          ' Darker areas use more lines at the same pressure.'
+        ][mode.selectedIndex] : '';
+        $('scale').value = size;
+        if (!keepPercent) $('pct').value = +(size / defaultSizes[index] * 100).toFixed(3);
+        $('base').textContent = '100% = ' + defaultSizes[index] + ' mm · aspect ratio locked';
+        if (loading) return preview('Loading images…');
+        if (index === 2 && !images.length) return preview('Browse to select local images.');
+        if (!validInputs(['size', 'gap'])) return preview('Check size (5–220 mm) and spacing (0.15–5 mm).');
+        if (images.length > 1 && !validInputs(['columns', 'gutter'])) return preview('Check columns and gutter.');
+
+        const tiles = layoutImages(images, size);
+        if (tiles.some(tile => Math.min(tile.width, tile.height) < 2)) {
+          return preview('Each image must be at least 2 mm on both sides. Increase size or reduce the gutter.');
         }
-        $('base').textContent = '100% = ' + defaultSizes[designIndex] + ' mm · aspect ratio locked';
-        if (designIndex && !image) {
-          return preview('Choose a local PNG, JPEG or WebP file.');
-        }
-        if (['size', 'gap'].some(id => !$(id).value || !$(id).checkValidity())) {
-          return preview('Check size (5–220 mm) and spacing (0.15–5 mm).');
-        }
-        let ratioValue = aspectRatio();
-        widthMm = sizeMm * Math.min(ratioValue, 1);
-        heightMm = sizeMm / Math.max(ratioValue, 1);
-        if (Math.min(widthMm, heightMm) < 2) {
-          return preview('Crop the image or increase the size.');
-        }
-        box = [[0, 0], [widthMm, 0], [widthMm, heightMm], [0, heightMm], [0, 0]];
-        paths = [];
-        if (!designIndex) {
-          paths = [box];
+        if (recenter) centre();
+
+        // All coordinates are offsets from the manually positioned pen tip.
+        const corner = $('anchor').selectedIndex === 1;
+        const originX = corner ? 0 : widthMm / 2;
+        const originY = corner ? 0 : heightMm / 2;
+        box = [[0, 0], [widthMm, 0], [widthMm, heightMm], [0, heightMm], [0, 0]]
+          .map(([x, y]) => [x - originX, y - originY]);
+
+        if (!index) {
+          paths.push({ points: box, tone: 3 });
         } else {
-          let raster = document.createElement('canvas'),
-            columns = raster.width = Math.ceil(widthMm * 6),
-            pixelRows = raster.height = Math.ceil(heightMm * 6),
-            rasterContext = raster.getContext('2d');
-          rasterContext.fillStyle = 'white';
-          rasterContext.fillRect(0, 0, columns, pixelRows);
-          rasterContext.drawImage(image, 0, 0, columns, pixelRows);
-          let data = rasterContext.getImageData(0, 0, columns, pixelRows).data;
-
-          // Clamp samples at the right and bottom edges to the final pixel.
-          function gray(x, y) {
-            const row = Math.min(pixelRows - 1, Math.floor(y / heightMm * pixelRows));
-            const column = Math.min(columns - 1, Math.floor(x / widthMm * columns));
-            const offset = 4 * (row * columns + column);
-            return .299 * data[offset] + .587 * data[offset + 1] + .114 * data[offset + 2];
-          }
-          let rows = Math.max(1, Math.round(heightMm / spacingMm)),
-            pitch = heightMm / rows,
-            threshold = +$('cut').value;
-          for (let row = 0; row < rows; row++) {
-            let y = (row + .5) * pitch,
-              line = [];
-
-            // Darker pixels increase the amplitude of the wave.
-            if (waveMode) {
-              let segments = Math.ceil(widthMm / .44);
-              for (let i = 0; i <= segments; i++) {
-                let x = i * widthMm / segments,
-                  darkness = Math.max(0, 1 - gray(x, y) / 220);
-                line.push([x, y + (i % 2 ? 1 : -1) * pitch * .48 * darkness * darkness]);
-              }
-              paths.push(row % 2 ? line.reverse() : line);
-            } else {
-
-              // Scan one column past the edge to close a final run of dark pixels.
-              let start = -1;
-              for (let i = 0; i <= columns; i++) {
-                if (i < columns && gray((i + .5) * widthMm / columns, y) < threshold) {
-                  if (start < 0) {
-                    start = i;
-                  }
-                } else if (start >= 0) {
-                  line.push([[start * widthMm / columns, y], [i * widthMm / columns, y]]);
-                  start = -1;
-                }
-              }
-              if (row % 2) {
-                line.reverse().forEach(p => p.reverse());
-              }
-
-              // Join nearby endpoints on consecutive rows to avoid unnecessary pen lifts.
-              for (let stroke of line) {
-                let last = paths.at(-1),
-                  lastPoint = last?.at(-1);
-                if (lastPoint &&
-                  Math.abs(lastPoint[1] - y) < pitch * 1.1 &&
-                  lastPoint[1] !== y &&
-                  Math.abs(lastPoint[0] - stroke[0][0]) < .22) {
-                  last.push(...stroke);
-                } else {
-                  paths.push(stroke);
-                }
-              }
-            }
+          for (const tile of tiles) {
+            traceImage(tile, (points, tone) => {
+              paths.push({
+                tone,
+                points: points.map(([x, y]) => [tile.x + x - originX, heightMm - tile.y - y - originY])
+              });
+            });
           }
         }
-
-        // Flip the image Y axis so positive Y points toward the back of the plate.
-        let bottomLeft = $('anchor').selectedIndex === 1,
-          anchorX = bottomLeft ? 0 : widthMm / 2,
-          anchorY = bottomLeft ? 0 : heightMm / 2;
-        function place(p) {
-          return p.map(([x, y]) => [x - anchorX, heightMm - y - anchorY]);
-        }
-        paths = paths.map(place);
-        box = place(box);
         ready = true;
         preview();
       }
@@ -584,21 +687,29 @@
           y = tipY - (anchorIndex ? 0 : heightMm / 2),
           tipWidth = numberInput('tip');
         const context = ctx,
-          green = '#006d63',
-          gray = '#486065',
+          blue = '#2C84B6',
+          gray = '#48647a',
           orange = '#d8500a';
         const valid = ['px', 'py', 'tip'].every(id => $(id).value && $(id).checkValidity());
         if (!valid) {
-          error = 'Check tip coordinates (0–220 mm) and width (0.05–5 mm).';
+          error = 'Check tip coordinates (X 0–170, Y 0–220 mm) and width (0.05–5 mm).';
         }
-        const outside = x < -.00001 || y < -.00001 || x + widthMm > 220.00001 || y + heightMm > 220.00001;
+        const outside = x < -.00001 || y < -.00001 || x + widthMm > 170.00001 || y + heightMm > 220.00001;
         if (!error && outside) {
-          error = 'Outside the plate. Move the tip, reduce the scale or centre the artwork.';
+          error = 'Outside the usable 170 × 220 mm area. Move the tip or reduce the size.';
         }
+        // Check the rounded offsets too, including the raised check's corners.
+        const roundedOutside = box.some(([dx, dy]) => {
+          const actualX = tipX + Math.round(dx * 1000) / 1000;
+          const actualY = tipY + Math.round(dy * 1000) / 1000;
+          return actualX < -1e-9 || actualY < -1e-9 || actualX > 170 + 1e-9 || actualY > 220 + 1e-9;
+        });
+        if (!error && roundedOutside) error = 'Move the layout slightly inward to allow for rounding.';
+        if (!error) error = motionError();
         if (!error && !paths.length) {
-          error = 'No marks. Try raising the black threshold.';
+          error = 'No marks. Check the image, threshold or line spacing.';
         }
-        const color = outside ? '#b53321' : green;
+        const color = outside ? '#b53321' : blue;
         context.clearRect(0, 0, 1680, 1680);
         function line(x1, y1, x2, y2, stroke, width = 2) {
           context.strokeStyle = stroke;
@@ -616,10 +727,10 @@
           context.fillText(str, x, y);
         }
         context.save();
-        context.fillStyle = '#fbfcfb';
+        context.fillStyle = '#fcfdff';
         context.fillRect(plateLeft, plateLeft, 1320, 1320);
         for (let i = 0; i <= 220; i += 10) {
-          let col = i % 20 ? '#e7eeed' : '#d0dddb';
+          let col = i % 20 ? '#e9f1f8' : '#d7e5ef';
           line(canvasX(i), plateLeft, canvasX(i), plateBottom, col);
           line(plateLeft, canvasY(i), plateBottom, canvasY(i), col);
           if (!(i % 20)) {
@@ -627,6 +738,11 @@
             label(i, plateLeft - 52, canvasY(i));
           }
         }
+        context.fillStyle = 'rgba(230, 120, 55, 0.14)';
+        context.fillRect(canvasX(170), plateLeft, 300, 1320);
+        line(canvasX(170), plateLeft, canvasX(170), plateBottom, orange, 4);
+        label('NO PLOT', canvasX(195), 815, 36, '#9a4112');
+        label('50 mm', canvasX(195), 864, 32, '#9a4112');
         label('X / mm', 840, 1610, 32);
         context.save();
         context.translate(45, 840);
@@ -644,17 +760,21 @@
           context.strokeStyle = '#141b20';
           context.lineWidth = tipWidth * pixelsPerMm;
           context.lineCap = context.lineJoin = 'round';
-          for (let i = 0; i < paths.length; i += 200) {
-            context.beginPath();
-            for (let j = i; j < Math.min(i + 200, paths.length); j++) {
-              let p = paths[j];
-              for (let z = 0; z < p.length; z++) {
-                let [dx, dy] = p[z];
-                context[z ? 'lineTo' : 'moveTo'](canvasX(tipX + dx), canvasY(tipY + dy));
-              }
+          // Batch adjacent strokes of the same tone to keep large previews responsive.
+          let previousTone = -1;
+          for (let i = 0; i < paths.length; i++) {
+            const { points, tone } = paths[i];
+            if (tone !== previousTone || i % 200 === 0) {
+              if (i) context.stroke();
+              context.beginPath();
+              context.strokeStyle = inkColors[tone];
+              previousTone = tone;
             }
-            context.stroke();
+            points.forEach(([dx, dy], index) => {
+              context[index ? 'lineTo' : 'moveTo'](canvasX(tipX + dx), canvasY(tipY + dy));
+            });
           }
+          if (paths.length) context.stroke();
           context.strokeStyle = color;
           context.lineWidth = 3;
           context.setLineDash([12, 9]);
@@ -697,112 +817,174 @@
         $('status').textContent = error || 'Start at ' + (anchorIndex ? 'bottom left' : 'centre') +
             ' · tip X ' + tipX +
             ' / Y ' + tipY +
-            ' mm · extra Z travel ' + numberInput('pressure') +
-            ' mm';
+            ' mm · hop ' + numberInput('hop') + ' mm · ' + numberInput('speed') + ' mm/s';
         $('dry').disabled = $('save').disabled = !!error || !ready;
       }
 
-      // A raised check traces only the bounding box. A plot lowers the tip for each stroke.
-      function generateGCode(dry) {
-        const depth = (3 + numberInput('pressure')).toFixed(3);
-        let commands = [
-          '; Start at paper contact, ' + ($('anchor').selectedIndex ? 'bottom left' : 'centre') + ' of drawing',
-          'M104 S0', 'M140 S0', 'M107', 'G21', 'G91', 'G1 Z3 F240'
-        ];
-        let x = 0,
-          y = 0;
+      function motionError() {
+        if (!validInputs(['hop', 'speed'])) return 'Set hop to 0.1–10 mm and speed to 1–100 mm/s.';
+        if (pressureMode()) {
+          const ids = ['shade0', 'shade1', 'shade2', 'shade3'];
+          if (!validInputs(ids)) return 'Each shade needs 0–0.100 mm of extra travel in 0.001 mm steps.';
+          const depths = ids.map(numberInput);
+          if (depths.some((value, i) => i && value <= depths[i - 1])) {
+            return 'Increase extra travel from light to dark. For constant pressure use density hatching.';
+          }
+        }
+        return '';
+      }
 
-        // Round positions to micrometres before subtracting to avoid cumulative rounding drift.
-        function move(point, feedRate) {
-          const targetX = Math.round(point[0] * 1000),
-            targetY = Math.round(point[1] * 1000);
-          commands.push('G1 X' + ((targetX - x) / 1000).toFixed(3) +
-              ' Y' + ((targetY - y) / 1000).toFixed(3) + (feedRate ? ' F' + feedRate : ''));
+      // G91 stays active. The machine's actual starting point is the only origin.
+      // Integer micrometres keep rounding errors from accumulating across relative moves.
+      function generateGCode(dry) {
+        const hop = Math.round(numberInput('hop') * 1000);
+        const drawFeed = Math.round(numberInput('speed') * 60);
+        const commands = [
+          '; Start with the pen touching the paper at the ' +
+            ($('anchor').selectedIndex ? 'bottom left' : 'centre') + ' of the layout',
+          'M104 S0', 'M140 S0', 'M107', 'G21', 'G91'
+        ];
+        let x = 0;
+        let y = 0;
+        let z = 0;
+        const mm = value => (value / 1000).toFixed(3);
+
+        function liftTo(target) {
+          if (target === z) return;
+          commands.push('G1 Z' + mm(target - z) + (target > z ? ' F240' : ' F120'));
+          z = target;
+        }
+
+        function move([dx, dy], feed) {
+          const targetX = Math.round(dx * 1000);
+          const targetY = Math.round(dy * 1000);
+          commands.push('G1 X' + mm(targetX - x) + ' Y' + mm(targetY - y) + (feed ? ' F' + feed : ''));
           x = targetX;
           y = targetY;
         }
-        for (let stroke of dry ? [box] : paths) {
-          move(stroke[0], 1800);
-          if (!dry) {
-            commands.push('G1 Z-' + depth + ' F120');
-          }
-          // Set feed rate only on the first segment. G-code keeps it for subsequent moves.
-          stroke.slice(1).forEach((point, index) => {
-            let feedRate = 0;
-            if (index === 0) {
-              if (dry) feedRate = 600;
-              else if (!design.selectedIndex) feedRate = 900;
-              else feedRate = mode.selectedIndex ? 720 : 1080;
+
+        liftTo(hop);
+        if (dry) {
+          move(box[0], 1800);
+          for (let i = 1; i < box.length; i++) move(box[i], i === 1 ? 600 : 0);
+        } else {
+          for (const { points, tone } of paths) {
+            const travel = numberInput(pressureMode() ? 'shade' + tone : 'pressure');
+            const [startX, startY] = points[0];
+            // Adjacent tones can change depth in place. Lift before crossing any gap.
+            if (Math.round(startX * 1000) !== x || Math.round(startY * 1000) !== y) {
+              liftTo(hop);
+              move(points[0], 1800);
             }
-            move(point, feedRate);
-          });
-          if (!dry) {
-            commands.push('G1 Z' + depth + ' F240');
+            liftTo(-Math.round(travel * 1000));
+            for (let i = 1; i < points.length; i++) move(points[i], i === 1 ? drawFeed : 0);
           }
+          liftTo(hop);
         }
         move([0, 0], 1800);
-        return commands.join('\n') + '\nG90\nM400\n';
+        if (dry) liftTo(0);
+        commands.push('M400');
+        return commands.join('\n') + '\n';
       }
 
       function download(dry) {
-        if ($('save').disabled) {
-          return;
-        }
-        let link = document.createElement('a');
-        link.href = URL.createObjectURL(new Blob([generateGCode(dry)], {
-          type: 'text/plain'
-        }));
-        link.download = (dry ? 'check' : fileNames[design.selectedIndex]) + ($('anchor').selectedIndex ? '_bl' : '_ctr') +
-            '.gcode';
+        if (!ready || $('save').disabled || motionError()) return;
+        const link = document.createElement('a');
+        const name = dry ? 'check' : ['square', 'lake', 'images'][design.selectedIndex];
+        link.download = name + ($('anchor').selectedIndex ? '_bl' : '_ctr') + '.gcode';
+        link.href = URL.createObjectURL(new Blob([generateGCode(dry)], { type: 'text/plain' }));
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 3000);
       }
 
-      // Controls and downloads
       $('save').onclick = () => download(false);
-
       $('dry').onclick = () => download(true);
+      $('browse').onclick = () => $('upload').click();
 
-      $('sample').onclick = () => {
-        let a = document.createElement('a');
-        a.href = demo.toDataURL();
-        a.download = 'alpine_lake_cc0.png';
-        a.click();
-      };
+      function listFiles() {
+        $('files').replaceChildren();
+        $('files').hidden = design.selectedIndex !== 2;
+        uploads.forEach(({ name }, index) => {
+          const row = document.createElement('div');
+          row.className = 'row';
+          const label = document.createElement('span');
+          label.textContent = (index + 1) + '. ' + name;
+          const remove = document.createElement('button');
+          remove.textContent = 'Remove';
+          remove.onclick = () => {
+            uploads.splice(index, 1);
+            listFiles();
+            render(false, true);
+          };
+          row.append(label, remove);
+          $('files').append(row);
+        });
+      }
 
       function reset() {
-        let designIndex = design.selectedIndex;
-        $('size').value = defaultSizes[designIndex];
+        $('size').value = defaultSizes[design.selectedIndex];
         mode.selectedIndex = 0;
         $('gap').value = .35;
         $('pressure').value = '0';
-        centre();
-        render();
+        $('speed').value = design.selectedIndex ? 18 : 15;
+        listFiles();
+        render(false, true);
       }
 
-      design.onchange = reset;
-
-      $('anchor').onchange = () => {
-        centre();
+      $('upload').onchange = async event => {
+        const files = Array.from(event.target.files);
+        if (!files.length) return;
+        event.target.value = '';
+        loading = $('browse').disabled = true;
         render();
+        const failed = [];
+        for (const file of files) {
+          const url = URL.createObjectURL(file);
+          try {
+            const image = new Image();
+            image.src = url;
+            await image.decode();
+            uploads.push({ image, name: file.name });
+          } catch {
+            failed.push(file.name);
+          } finally {
+            URL.revokeObjectURL(url);
+          }
+        }
+        loading = $('browse').disabled = false;
+        $('notice').textContent = failed.length ? 'Could not load ' + failed.join(', ') :
+          'Browse again to add images to this layout.';
+        if (uploads.length && design.selectedIndex !== 2) {
+          design.selectedIndex = 2;
+          reset();
+        } else {
+          listFiles();
+          render(false, true);
+        }
       };
 
+      design.onchange = reset;
+      $('anchor').onchange = () => render(false, true);
       $('fit').onclick = () => {
         centre();
-        render();
+        if (ready) preview();
+        else render();
       };
       mode.onchange = () => {
-        $('gap').value = mode.selectedIndex ? 1.15 : .35;
+        $('gap').value = mode.selectedIndex === 1 ? 1.15 : .35;
+        $('speed').value = mode.selectedIndex === 1 ? 12 : 18;
         render();
       };
-      for (let id of ['px', 'py', 'tip', 'pressure']) $(id).oninput = () => ready ? preview() : render();
-      for (let id of ['gap', 'size', 'cut']) $(id).oninput = render;
-
+      for (const id of ['px', 'py', 'tip', 'pressure', 'hop', 'speed', 'shade0', 'shade1', 'shade2', 'shade3']) {
+        $(id).oninput = () => ready ? preview() : render();
+      }
+      for (const id of ['gap', 'size', 'cut', 'columns', 'gutter']) {
+        $(id).oninput = () => render();
+      }
       $('pct').oninput = () => {
         $('size').value = +(numberInput('pct') * defaultSizes[design.selectedIndex] / 100).toFixed(5);
         render(true);
       };
-
       $('scale').oninput = () => {
         $('size').value = $('scale').value;
         render();
@@ -821,39 +1003,6 @@
         } else {
           render();
         }
-      };
-
-      // Ignore stale image loads if the user chooses another file first.
-      let sequence = 0;
-
-      $('upload').onchange = e => {
-        let file = e.target.files[0];
-        if (!file) {
-          return;
-        }
-        const token = ++sequence,
-          im = new Image(),
-          url = URL.createObjectURL(file);
-        images[2] = null;
-        design.selectedIndex = 2;
-        reset();
-        im.onload = () => {
-          URL.revokeObjectURL(url);
-          if (token !== sequence) {
-            return;
-          }
-          images[2] = im;
-          if (design.selectedIndex === 2) {
-            reset();
-          }
-        };
-        im.onerror = () => {
-          URL.revokeObjectURL(url);
-          if (token === sequence && design.selectedIndex === 2) {
-            preview('Cannot read image. Choose a PNG, JPEG or WebP.');
-          }
-        };
-        im.src = url;
       };
 
       render();
