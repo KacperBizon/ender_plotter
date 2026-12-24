@@ -1,0 +1,862 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Ender pen studio</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: #edf1ef;
+        color: #193535;
+        font: 15px/1.45 system-ui,sans-serif;
+        margin: 0 auto;
+        padding: 18px;
+        max-width: 1220px;
+      }
+
+      header, .row, .pair {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .pair > * {
+        flex: 1;
+        min-width: 0;
+      }
+      header {
+        margin-bottom: 16px;
+        flex-wrap: wrap;
+      }
+      h1 {
+        font-size: 26px;
+        letter-spacing: -1px;
+        margin: 0;
+      }
+      small, .hint {
+        font-size: 13px;
+        color: #496461;
+      }
+      main {
+        display: grid;
+        grid-template-columns: 340px minmax(0,1fr);
+        gap: 18px;
+        align-items: start;
+      }
+
+      section, article {
+        background: white;
+        border: 1px solid #d6e1de;
+        border-radius: 16px;
+        padding: 18px;
+      }
+      article {
+        position: sticky;
+        top: 10px;
+      }
+      fieldset {
+        border: 0;
+        margin: 0 0 15px;
+        padding: 0;
+        min-width: 0;
+      }
+      legend, header small {
+        color: #006956;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        font-size: 12px;
+        padding: 0;
+      }
+      legend {
+        border-top: 1px solid #d6e1de;
+        padding-top: 12px;
+        width: 100%;
+      }
+      fieldset:first-child legend {
+        border: 0;
+        padding: 0;
+      }
+
+      label {
+        display: block;
+        font-size: 14px;
+        font-weight: 550;
+        margin-top: 8px;
+      }
+
+      input, select, button {
+        accent-color: #007461;
+        color: inherit;
+        font: inherit;
+        width: 100%;
+        min-width: 0;
+        display: block;
+        padding: 7px;
+        border-radius: 7px;
+        border: 1px solid #b9cdca;
+        background: #fafcfb;
+        margin-top: 4px;
+      }
+      input[type=range] {
+        padding: 0;
+        margin: 10px 0;
+      }
+
+      button {
+        background: #006c5b;
+        color: white;
+        border: 0;
+        font-weight: 600;
+        cursor: pointer;
+        padding: 11px;
+      }
+
+      button:hover {
+        filter: brightness(.91);
+      }
+
+      button:disabled {
+        opacity: .42;
+        cursor: default;
+      }
+      #dry, #sample, #fit {
+        background: #e2f1eb;
+        color: #005947;
+      }
+      #sample, #fit {
+        padding: 7px;
+        font-size: 13px;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        max-height: 68vh;
+        object-fit: contain;
+        aspect-ratio: 1;
+        cursor: crosshair;
+        touch-action: manipulation;
+      }
+
+      p {
+        margin: 8px 0;
+      }
+      output {
+        color: #006956;
+        font-weight: 650;
+      }
+
+      #info, #status {
+        font-size: 14px;
+      }
+      #status {
+        border-radius: 8px;
+        padding: 10px;
+        background: #e8f4ee;
+      }
+      #status.bad, .warn {
+        background: #fff1dc;
+        color: #793604;
+      }
+      .warn {
+        padding: 10px;
+        border-radius: 8px;
+        font-size: 13px;
+      }
+      .dot {
+        color: #df5816;
+      }
+      #dims {
+        font-variant-numeric: tabular-nums;
+      }
+
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      details {
+        margin-top: 14px;
+      }
+      ol {
+        padding-left: 22px;
+      }
+      li {
+        margin: 5px 0;
+      }
+      @media (max-width: 800px) {
+        main {
+          display: flex;
+          flex-direction: column;
+        }
+
+        section, article {
+          width: 100%;
+          padding: 13px;
+        }
+        article {
+          position: static;
+          order: -1;
+        }
+        body {
+          padding: 10px;
+        }
+        header {
+          gap: 4px;
+        }
+
+        canvas {
+          max-height: 55vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Ender pen studio</h1>
+      <small>ENDER 3 PRO &nbsp; / &nbsp; OFFLINE PLOTTER</small>
+    </header>
+    <main>
+      <section>
+        <fieldset>
+          <legend>01 &nbsp; ARTWORK</legend>
+          <label>
+            Design
+            <select id="design">
+              <option>Calibration square</option>
+              <option selected>Alpine lake · CC0</option>
+              <option>My image</option>
+            </select>
+          </label>
+          <input aria-label="Choose local image" type="file" accept="image/png,image/jpeg,image/webp" id="upload">
+          <button id="sample">Save CC0 test image · PNG</button>
+          <div class="pair">
+            <label>
+              Longest side (mm)
+              <input type="number" id="size" min="5" max="220" step="any" value="140">
+            </label>
+            <label>
+              Scale (%)
+              <input type="number" id="pct" min="0" step="any" value="100">
+            </label>
+          </div>
+          <input aria-label="Scale longest side" id="scale" type="range" min="5" max="220" step=".1" value="140">
+          <small id="base"></small>
+        </fieldset>
+        <fieldset>
+          <legend>02 &nbsp; PLACEMENT</legend>
+          <label>
+            Current tip marks
+            <select id="anchor">
+              <option>Centre of drawing</option>
+              <option>Bottom-left corner</option>
+            </select>
+          </label>
+          <div class="pair">
+            <label>
+              Tip X (mm)
+              <input id="px" type="number" value="110" min="0" max="220" step="any">
+            </label>
+            <label>
+              Tip Y (mm)
+              <input id="py" type="number" value="110" min="0" max="220" step="any">
+            </label>
+          </div>
+          <button id="fit">Centre artwork on plate</button>
+          <small>
+            Preview coordinates use the actual tip on the bed. Jog it there yourself. Exports
+            start relative to the tip, regardless of nozzle offset.
+          </small>
+        </fieldset>
+        <fieldset>
+          <legend>03 &nbsp; STROKES</legend>
+          <label>
+            Technique
+            <select id="mode">
+              <option>Solid black · scan lines</option>
+              <option>Shading · wave lines</option>
+            </select>
+          </label>
+          <div class="pair">
+            <label>
+              Line spacing (mm)
+              <input id="gap" type="number" value=".35" min=".15" max="5" step="any">
+            </label>
+            <label>
+              Tip width (mm)
+              <input id="tip" type="number" value=".35" min=".05" max="5" step="any">
+            </label>
+          </div>
+          <small>
+            Spacing sets the distance between row centres. Tip width simulates your measured
+            mark in the preview only.
+          </small>
+          <label class="row" for="cut">Black threshold <output id="level">140</output>
+          </label>
+          <input type="range" min="1" max="254" value="140" id="cut">
+        </fieldset>
+        <fieldset>
+          <legend>04 &nbsp; PENCIL PRESSURE</legend>
+          <label>
+            Extra downward travel
+            <select id="pressure">
+              <option value="0">0.00 mm · first contact</option>
+              <option value=".025">0.025 mm</option>
+              <option value=".05">0.050 mm</option>
+              <option value=".075">0.075 mm</option>
+              <option value=".10">0.100 mm</option>
+            </select>
+          </label>
+          <p class="warn">
+            Use zero for rigid mounts. Extra travel requires free spring movement and nozzle
+            clearance. Start at zero and test on scrap. Force depends on your holder.
+          </p>
+        </fieldset>
+      </section>
+      <article>
+        <div class="row">
+          <b>Build plate · 220 × 220 mm</b>
+          <strong id="dims"></strong>
+        </div>
+        <canvas id="view" width="1680" height="1680" aria-label="Build plate in millimetres. Click to position the tip."></canvas>
+        <div class="row">
+          <small>
+            <b class="dot">⊕</b> Tip at start · click plate to move</small>
+          <small>10 mm grid · front at bottom</small>
+        </div>
+        <p id="info"></p>
+        <p id="status" role="status"></p>
+        <div class="pair">
+          <button id="dry" disabled>Save raised check</button>
+          <button id="save" disabled>Save G-code</button>
+        </div>
+        <details open>
+          <summary>Before you plot</summary>
+          <ol>
+            <li>
+              Home without the pen. Raise Z, fit the tool with clearance and tape paper flat. Keep
+              the printer cold and motors engaged.
+            </li>
+            <li>
+              Jog the tip to the orange target and lower until it just touches. Check carriage
+              travel, clips and tool offset separately.
+            </li>
+            <li>
+              Run the raised check first. Both files return to the start, 3 mm up. Lower back to
+              contact before every file. If motors release, repeat setup.
+            </li>
+          </ol>
+        </details>
+      </article>
+    </main>
+    <script>
+      const $ = s => document.getElementById(s),
+        design = $('design'),
+        mode = $('mode'),
+        ctx = $('view').getContext('2d');
+      const demo = document.createElement('canvas');
+      demo.width = demo.height = 1600;
+      // Alpine lake, original test drawing. Dedicated to the public domain under CC0 1.0.
+
+      function alpine(context) {
+        context.scale(1.6, 1.6);
+        context.fillStyle = 'white';
+        context.fillRect(0, 0, 1000, 1000);
+        const ink = '#111',
+          disk = (x, y, r, color) => {
+            context.fillStyle = color;
+            context.beginPath();
+            context.arc(x, y, r, 0, Math.PI * 2);
+            context.fill();
+          };
+        function poly(color, ...a) {
+          context.fillStyle = color;
+          context.beginPath();
+          for (let i = 0; i < a.length; i += 2) context.lineTo(a[i], a[i + 1]);
+          context.closePath();
+          context.fill();
+        }
+        disk(500, 500, 481, ink);
+        disk(500, 500, 471, 'white');
+        context.save();
+        context.beginPath();
+        context.arc(500, 500, 455, 0, Math.PI * 2);
+        context.clip();
+        disk(670, 318, 133, ink);
+        context.fillStyle = 'white';
+        for (let j = 0; j < 9; j++) context.fillRect(530, 264 + j * 21, 280, 3 + j);
+        poly(ink, 0, 615, 248, 312, 318, 359, 465, 170, 645, 417, 765, 320, 1000, 560, 1000, 646, 0, 646);
+        poly('white', 95, 551, 249, 337, 287, 374, 249, 365, 254, 394, 222, 381);
+        poly('white', 194, 546, 465, 198, 550, 324, 477, 269, 513, 358, 446, 297, 413, 377, 414, 324, 348, 405, 357, 367);
+        poly('white', 324, 568, 436, 385, 407, 470, 450, 425);
+        poly('white', 532, 343, 635, 447, 572, 426);
+        poly('white', 535, 550, 765, 344, 827, 415, 764, 381, 773, 420, 737, 399);
+        poly('white', 0, 536, 200, 600, 488, 571, 800, 606, 1000, 521, 1000, 646, 0, 646);
+        for (let i = 0; i < 17; i++) {
+          let y = 617 + i * 18,
+            x = 480 + Math.sin(i * 3) * 38,
+            w = 310 - i * 13;
+          context.fillStyle = ink;
+          context.fillRect(x - w, y, w * .85, 5 + i * .35);
+          context.fillRect(x + w * .08, y, w * .95, 5 + i * .35);
+        }
+        for (let side of [0, 1]) {
+          context.save();
+          if (side) {
+            context.translate(1000, 0);
+            context.scale(-1, 1);
+          }
+          poly(ink, 0, 482, 163, 612, 355, 664, 193, 678, 350, 770, 438, 1000, 0, 1000);
+          for (let [x, y, h] of [[115, 700, 390], [194, 680, 246], [256, 670, 146], [310, 669, 86], [78, 690, 240]]) {
+            h *= side ? .82 : 1;
+            context.fillStyle = ink;
+            context.fillRect(x - 5, y - h, 10, h);
+            for (let n = 1; n < 7; n++) {
+              let b = y - h + n * h * .143,
+                r = h * (.035 + n * .024);
+              poly(ink, x - r, b, x, b - h * .25, x + r, b);
+            }
+          }
+          context.restore();
+        }
+        for (let [x, y, r] of [[262, 217, 44], [320, 164, 22], [187, 263, 24]]) {
+          poly(ink, x - r, y, x, y + r * .24, x + r, y - r * .25, x, y + r * .53);
+        }
+        context.restore();
+      }
+      alpine(demo.getContext('2d'));
+
+      // Design order matches the select menu. Default sizes are in millimetres.
+      const images = [null, demo, null],
+        fileNames = ['square', 'lake', 'custom'],
+        defaultSizes = [20, 140, 100];
+      let paths = [],
+        box = [],
+        widthMm = 0,
+        heightMm = 0,
+        ready = false;
+      const numberInput = id => Number($(id).value);
+
+      function aspectRatio() {
+        let im = images[design.selectedIndex];
+        return im ? im.width / im.height : 1;
+      }
+
+      function centre() {
+        let ratioValue = aspectRatio(),
+          sizeMm = numberInput('size'),
+          anchorIndex = $('anchor').selectedIndex;
+        $('px').value = +(110 - anchorIndex * sizeMm * Math.min(1, ratioValue) / 2).toFixed(5);
+        $('py').value = +(110 - anchorIndex * sizeMm / Math.max(1, ratioValue) / 2).toFixed(5);
+      }
+
+      // Build strokes in image coordinates, then translate them to the starting tip position.
+      function render(keepPercent = false) {
+        ready = false;
+        paths = [];
+        box = [];
+        widthMm = heightMm = 0;
+        let designIndex = design.selectedIndex,
+          image = images[designIndex],
+          sizeMm = numberInput('size'),
+          spacingMm = numberInput('gap'),
+          waveMode = mode.selectedIndex;
+        $('mode').disabled = !designIndex;
+        $('gap').disabled = !designIndex;
+        $('cut').disabled = !designIndex || !!waveMode;
+        $('level').textContent = $('cut').value;
+        $('scale').value = sizeMm;
+        if (keepPercent !== true) {
+          $('pct').value = +(sizeMm / defaultSizes[designIndex] * 100).toFixed(3);
+        }
+        $('base').textContent = '100% = ' + defaultSizes[designIndex] + ' mm · aspect ratio locked';
+        if (designIndex && !image) {
+          return preview('Choose a local PNG, JPEG or WebP file.');
+        }
+        if (['size', 'gap'].some(id => !$(id).value || !$(id).checkValidity())) {
+          return preview('Check size (5–220 mm) and spacing (0.15–5 mm).');
+        }
+        let ratioValue = aspectRatio();
+        widthMm = sizeMm * Math.min(ratioValue, 1);
+        heightMm = sizeMm / Math.max(ratioValue, 1);
+        if (Math.min(widthMm, heightMm) < 2) {
+          return preview('Crop the image or increase the size.');
+        }
+        box = [[0, 0], [widthMm, 0], [widthMm, heightMm], [0, heightMm], [0, 0]];
+        paths = [];
+        if (!designIndex) {
+          paths = [box];
+        } else {
+          let raster = document.createElement('canvas'),
+            columns = raster.width = Math.ceil(widthMm * 6),
+            pixelRows = raster.height = Math.ceil(heightMm * 6),
+            rasterContext = raster.getContext('2d');
+          rasterContext.fillStyle = 'white';
+          rasterContext.fillRect(0, 0, columns, pixelRows);
+          rasterContext.drawImage(image, 0, 0, columns, pixelRows);
+          let data = rasterContext.getImageData(0, 0, columns, pixelRows).data;
+
+          // Clamp samples at the right and bottom edges to the final pixel.
+          function gray(x, y) {
+            const row = Math.min(pixelRows - 1, Math.floor(y / heightMm * pixelRows));
+            const column = Math.min(columns - 1, Math.floor(x / widthMm * columns));
+            const offset = 4 * (row * columns + column);
+            return .299 * data[offset] + .587 * data[offset + 1] + .114 * data[offset + 2];
+          }
+          let rows = Math.max(1, Math.round(heightMm / spacingMm)),
+            pitch = heightMm / rows,
+            threshold = +$('cut').value;
+          for (let row = 0; row < rows; row++) {
+            let y = (row + .5) * pitch,
+              line = [];
+
+            // Darker pixels increase the amplitude of the wave.
+            if (waveMode) {
+              let segments = Math.ceil(widthMm / .44);
+              for (let i = 0; i <= segments; i++) {
+                let x = i * widthMm / segments,
+                  darkness = Math.max(0, 1 - gray(x, y) / 220);
+                line.push([x, y + (i % 2 ? 1 : -1) * pitch * .48 * darkness * darkness]);
+              }
+              paths.push(row % 2 ? line.reverse() : line);
+            } else {
+
+              // Scan one column past the edge to close a final run of dark pixels.
+              let start = -1;
+              for (let i = 0; i <= columns; i++) {
+                if (i < columns && gray((i + .5) * widthMm / columns, y) < threshold) {
+                  if (start < 0) {
+                    start = i;
+                  }
+                } else if (start >= 0) {
+                  line.push([[start * widthMm / columns, y], [i * widthMm / columns, y]]);
+                  start = -1;
+                }
+              }
+              if (row % 2) {
+                line.reverse().forEach(p => p.reverse());
+              }
+
+              // Join nearby endpoints on consecutive rows to avoid unnecessary pen lifts.
+              for (let stroke of line) {
+                let last = paths.at(-1),
+                  lastPoint = last?.at(-1);
+                if (lastPoint &&
+                  Math.abs(lastPoint[1] - y) < pitch * 1.1 &&
+                  lastPoint[1] !== y &&
+                  Math.abs(lastPoint[0] - stroke[0][0]) < .22) {
+                  last.push(...stroke);
+                } else {
+                  paths.push(stroke);
+                }
+              }
+            }
+          }
+        }
+
+        // Flip the image Y axis so positive Y points toward the back of the plate.
+        let bottomLeft = $('anchor').selectedIndex === 1,
+          anchorX = bottomLeft ? 0 : widthMm / 2,
+          anchorY = bottomLeft ? 0 : heightMm / 2;
+        function place(p) {
+          return p.map(([x, y]) => [x - anchorX, heightMm - y - anchorY]);
+        }
+        paths = paths.map(place);
+        box = place(box);
+        ready = true;
+        preview();
+      }
+
+      // Convert plate millimetres to preview canvas pixels.
+      const pixelsPerMm = 6,
+        plateLeft = 180,
+        plateBottom = 1500,
+        canvasX = x => plateLeft + x * pixelsPerMm,
+        canvasY = y => plateBottom - y * pixelsPerMm;
+
+      function preview(error = '') {
+        const anchorIndex = $('anchor').selectedIndex,
+          tipX = numberInput('px'),
+          tipY = numberInput('py'),
+          x = tipX - (anchorIndex ? 0 : widthMm / 2),
+          y = tipY - (anchorIndex ? 0 : heightMm / 2),
+          tipWidth = numberInput('tip');
+        const context = ctx,
+          green = '#006d63',
+          gray = '#486065',
+          orange = '#d8500a';
+        const valid = ['px', 'py', 'tip'].every(id => $(id).value && $(id).checkValidity());
+        if (!valid) {
+          error = 'Check tip coordinates (0–220 mm) and width (0.05–5 mm).';
+        }
+        const outside = x < -.00001 || y < -.00001 || x + widthMm > 220.00001 || y + heightMm > 220.00001;
+        if (!error && outside) {
+          error = 'Outside the plate. Move the tip, reduce the scale or centre the artwork.';
+        }
+        if (!error && !paths.length) {
+          error = 'No marks. Try raising the black threshold.';
+        }
+        const color = outside ? '#b53321' : green;
+        context.clearRect(0, 0, 1680, 1680);
+        function line(x1, y1, x2, y2, stroke, width = 2) {
+          context.strokeStyle = stroke;
+          context.lineWidth = width;
+          context.beginPath();
+          context.moveTo(x1, y1);
+          context.lineTo(x2, y2);
+          context.stroke();
+        }
+        function label(str, x, y, size = 31, col = gray) {
+          context.fillStyle = col;
+          context.textAlign = 'center';
+          context.textBaseline = 'middle';
+          context.font = '500 ' + size + 'px sans-serif';
+          context.fillText(str, x, y);
+        }
+        context.save();
+        context.fillStyle = '#fbfcfb';
+        context.fillRect(plateLeft, plateLeft, 1320, 1320);
+        for (let i = 0; i <= 220; i += 10) {
+          let col = i % 20 ? '#e7eeed' : '#d0dddb';
+          line(canvasX(i), plateLeft, canvasX(i), plateBottom, col);
+          line(plateLeft, canvasY(i), plateBottom, canvasY(i), col);
+          if (!(i % 20)) {
+            label(i, canvasX(i), plateBottom + 44);
+            label(i, plateLeft - 52, canvasY(i));
+          }
+        }
+        label('X / mm', 840, 1610, 32);
+        context.save();
+        context.translate(45, 840);
+        context.rotate(-Math.PI / 2);
+        label('Y / mm', 0, 0, 32);
+        context.restore();
+        context.strokeStyle = gray;
+        context.lineWidth = 3;
+        context.strokeRect(plateLeft, plateLeft, 1320, 1320);
+        context.save();
+        context.beginPath();
+        context.rect(plateLeft, plateLeft, 1320, 1320);
+        context.clip();
+        if (ready && valid) {
+          context.strokeStyle = '#141b20';
+          context.lineWidth = tipWidth * pixelsPerMm;
+          context.lineCap = context.lineJoin = 'round';
+          for (let i = 0; i < paths.length; i += 200) {
+            context.beginPath();
+            for (let j = i; j < Math.min(i + 200, paths.length); j++) {
+              let p = paths[j];
+              for (let z = 0; z < p.length; z++) {
+                let [dx, dy] = p[z];
+                context[z ? 'lineTo' : 'moveTo'](canvasX(tipX + dx), canvasY(tipY + dy));
+              }
+            }
+            context.stroke();
+          }
+          context.strokeStyle = color;
+          context.lineWidth = 3;
+          context.setLineDash([12, 9]);
+          context.strokeRect(canvasX(x), canvasY(y + heightMm), widthMm * pixelsPerMm, heightMm * pixelsPerMm);
+        }
+        context.restore();
+        if (ready && valid && !outside) {
+          function dim(p, q, v) {
+            line(p, 115, q, 115, color, 3);
+            for (let n of [p, q]) line(n, 96, n, 134, color, 3);
+            label(v.toFixed(1) + ' mm', Math.min(1490, Math.max(190, (p + q) / 2)), 62, 36, color);
+          }
+          dim(canvasX(x), canvasX(x + widthMm), widthMm);
+          context.save();
+          context.translate(1680, 0);
+          context.rotate(Math.PI / 2);
+          dim(canvasY(y + heightMm), canvasY(y), heightMm);
+          context.restore();
+        }
+        if (valid) {
+          let markerX = canvasX(tipX),
+            markerY = canvasY(tipY);
+          context.beginPath();
+          context.arc(markerX, markerY, 17, 0, 2 * Math.PI);
+          context.strokeStyle = orange;
+          context.lineWidth = 5;
+          context.stroke();
+          line(markerX - 26, markerY, markerX + 26, markerY, orange, 4);
+          line(markerX, markerY - 26, markerX, markerY + 26, orange, 4);
+        }
+        context.restore();
+        $('dims').textContent = ready ? widthMm.toFixed(1) + ' × ' + heightMm.toFixed(1) + ' mm' : '';
+        $('info').textContent = ready && valid ? 'X ' + x.toFixed(1) +
+            '–' + (x + widthMm).toFixed(1) +
+            ' mm   ·   Y ' + y.toFixed(1) +
+            '–' + (y + heightMm).toFixed(1) +
+            ' mm   ·   ' + paths.length.toLocaleString() +
+            ' strokes' : '';
+        $('status').className = error ? 'bad' : '';
+        $('status').textContent = error || 'Start at ' + (anchorIndex ? 'bottom left' : 'centre') +
+            ' · tip X ' + tipX +
+            ' / Y ' + tipY +
+            ' mm · extra Z travel ' + numberInput('pressure') +
+            ' mm';
+        $('dry').disabled = $('save').disabled = !!error || !ready;
+      }
+
+      // A raised check traces only the bounding box. A plot lowers the tip for each stroke.
+      function generateGCode(dry) {
+        const depth = (3 + numberInput('pressure')).toFixed(3);
+        let commands = [
+          '; Start at paper contact, ' + ($('anchor').selectedIndex ? 'bottom left' : 'centre') + ' of drawing',
+          'M104 S0', 'M140 S0', 'M107', 'G21', 'G91', 'G1 Z3 F240'
+        ];
+        let x = 0,
+          y = 0;
+
+        // Round positions to micrometres before subtracting to avoid cumulative rounding drift.
+        function move(point, feedRate) {
+          const targetX = Math.round(point[0] * 1000),
+            targetY = Math.round(point[1] * 1000);
+          commands.push('G1 X' + ((targetX - x) / 1000).toFixed(3) +
+              ' Y' + ((targetY - y) / 1000).toFixed(3) + (feedRate ? ' F' + feedRate : ''));
+          x = targetX;
+          y = targetY;
+        }
+        for (let stroke of dry ? [box] : paths) {
+          move(stroke[0], 1800);
+          if (!dry) {
+            commands.push('G1 Z-' + depth + ' F120');
+          }
+          // Set feed rate only on the first segment. G-code keeps it for subsequent moves.
+          stroke.slice(1).forEach((point, index) => {
+            let feedRate = 0;
+            if (index === 0) {
+              if (dry) feedRate = 600;
+              else if (!design.selectedIndex) feedRate = 900;
+              else feedRate = mode.selectedIndex ? 720 : 1080;
+            }
+            move(point, feedRate);
+          });
+          if (!dry) {
+            commands.push('G1 Z' + depth + ' F240');
+          }
+        }
+        move([0, 0], 1800);
+        return commands.join('\n') + '\nG90\nM400\n';
+      }
+
+      function download(dry) {
+        if ($('save').disabled) {
+          return;
+        }
+        let link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob([generateGCode(dry)], {
+          type: 'text/plain'
+        }));
+        link.download = (dry ? 'check' : fileNames[design.selectedIndex]) + ($('anchor').selectedIndex ? '_bl' : '_ctr') +
+            '.gcode';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 3000);
+      }
+
+      // Controls and downloads
+      $('save').onclick = () => download(false);
+
+      $('dry').onclick = () => download(true);
+
+      $('sample').onclick = () => {
+        let a = document.createElement('a');
+        a.href = demo.toDataURL();
+        a.download = 'alpine_lake_cc0.png';
+        a.click();
+      };
+
+      function reset() {
+        let designIndex = design.selectedIndex;
+        $('size').value = defaultSizes[designIndex];
+        mode.selectedIndex = 0;
+        $('gap').value = .35;
+        $('pressure').value = '0';
+        centre();
+        render();
+      }
+
+      design.onchange = reset;
+
+      $('anchor').onchange = () => {
+        centre();
+        render();
+      };
+
+      $('fit').onclick = () => {
+        centre();
+        render();
+      };
+      mode.onchange = () => {
+        $('gap').value = mode.selectedIndex ? 1.15 : .35;
+        render();
+      };
+      for (let id of ['px', 'py', 'tip', 'pressure']) $(id).oninput = () => ready ? preview() : render();
+      for (let id of ['gap', 'size', 'cut']) $(id).oninput = render;
+
+      $('pct').oninput = () => {
+        $('size').value = +(numberInput('pct') * defaultSizes[design.selectedIndex] / 100).toFixed(5);
+        render(true);
+      };
+
+      $('scale').oninput = () => {
+        $('size').value = $('scale').value;
+        render();
+      };
+
+      $('view').onclick = e => {
+        let b = $('view').getBoundingClientRect(),
+          side = Math.min(b.width, b.height);
+        function pos(n, o, len) {
+          return Math.max(0, Math.min(220, Math.round(((n - o - (len - side) / 2) * 1680 / side - plateLeft) / pixelsPerMm)));
+        }
+        $('px').value = pos(e.clientX, b.left, b.width);
+        $('py').value = 220 - pos(e.clientY, b.top, b.height);
+        if (ready) {
+          preview();
+        } else {
+          render();
+        }
+      };
+
+      // Ignore stale image loads if the user chooses another file first.
+      let sequence = 0;
+
+      $('upload').onchange = e => {
+        let file = e.target.files[0];
+        if (!file) {
+          return;
+        }
+        const token = ++sequence,
+          im = new Image(),
+          url = URL.createObjectURL(file);
+        images[2] = null;
+        design.selectedIndex = 2;
+        reset();
+        im.onload = () => {
+          URL.revokeObjectURL(url);
+          if (token !== sequence) {
+            return;
+          }
+          images[2] = im;
+          if (design.selectedIndex === 2) {
+            reset();
+          }
+        };
+        im.onerror = () => {
+          URL.revokeObjectURL(url);
+          if (token === sequence && design.selectedIndex === 2) {
+            preview('Cannot read image. Choose a PNG, JPEG or WebP.');
+          }
+        };
+        im.src = url;
+      };
+
+      render();
+    </script>
+  </body>
+</html>
