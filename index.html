@@ -399,10 +399,10 @@ Zażółć gęślą jaźń.</textarea>
             <div id="offsets" hidden>
               <div class="pair">
                 <label>Pen ΔX (mm)
-                  <input id="offsetX" type="number" step="0.001" value="-45">
+                  <input id="offsetX" type="number" step="0.1" value="-45">
                 </label>
                 <label>Pen ΔY (mm)
-                  <input id="offsetY" type="number" step="0.001" value="0">
+                  <input id="offsetY" type="number" step="0.1" value="0">
                 </label>
               </div>
               <small>Measure from nozzle to tip. Left and front are negative. Verify both offsets. The excluded strip includes 5 mm of clearance.</small>
@@ -449,11 +449,11 @@ Zażółć gęślą jaźń.</textarea>
               <div class="pair">
                 <label>
                   Line spacing (mm)
-                  <input id="gap" type="number" value=".35" min=".15" max="5" step="any">
+                  <input id="gap" type="number" value=".35" min=".15" max="5" step="0.05">
                 </label>
                 <label>
                   Tip width (mm)
-                  <input id="tip" type="number" value=".35" min=".05" max="5" step="any">
+                  <input id="tip" type="number" value=".35" min=".05" max="5" step="0.05">
                 </label>
               </div>
               <small>
@@ -465,7 +465,7 @@ Zażółć gęślą jaźń.</textarea>
                 <input id="variation" type="range" min="0" max="100" value="35">
                 <label>Seed<input id="hatchSeed" type="number" min="0" max="4294967295" value="42"></label>
                 <label class="row"><input id="cross" type="checkbox" checked>Cross-hatch shadows</label>
-                <label class="row"><input id="straight" type="checkbox">Straight hatching for comparison</label>
+                <label class="row"><input id="straight" type="checkbox">Straight hatching</label>
               </div>
               <div id="thresholdControls">
                 <label class="row" for="cut">Black threshold <output id="level">140</output></label>
@@ -476,8 +476,8 @@ Zażółć gęślą jaźń.</textarea>
           <fieldset>
             <legend>04 &nbsp; MOTION</legend>
             <div class="pair">
-              <label>Z hop (mm)<input id="hop" type="number" min="0.1" max="10" step="0.001" value="1.5"></label>
-              <label>Pen speed (mm/s)<input id="speed" type="number" min="1" max="100" step="0.1" value="18"></label>
+              <label>Z hop (mm)<input id="hop" type="number" min="0.1" max="10" step="0.1" value="1.5"></label>
+              <label>Pen speed (mm/s)<input id="speed" type="number" min="1" max="100" step="1" value="18"></label>
             </div>
             <small>
               Hop is the lift above paper. Changing technique resets speed and spacing. The pen pauses 5 ms before lifting.
@@ -1825,7 +1825,7 @@ Zażółć gęślą jaźń.</textarea>
 
       function motionError() {
         if (absoluteXY()) {
-          if (!validInputs(['offsetX', 'offsetY'])) return 'Enter both measured pen offsets.';
+          if (!validInputs(['offsetX', 'offsetY'])) return 'Enter both pen offsets in 0.1 mm steps.';
           const { minX, maxX } = plateLimits();
           const [nx, ny] = nozzleAnchor();
           // Validated local points lie inside this box. Axis rounding is monotone,
@@ -1982,7 +1982,7 @@ Zażółć gęślą jaźń.</textarea>
         const timing = {};
         const code = generateGCode(dry, timing);
         link.download = (dry ? 'check_' : '') + name + '_' + durationTag(timing.minutes) +
-          '_' + settingSummary('hop') + '_' + settingSummary('speed') + '.gcode';
+          '_' + settingSummary('gap') + '_' + settingSummary('speed') + '.gcode';
         link.href = URL.createObjectURL(new Blob([code], { type: 'text/plain' }));
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 3000);
