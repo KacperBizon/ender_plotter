@@ -1871,17 +1871,36 @@ Zażółć gęślą jaźń.</textarea>
         // Nominal travel time from the rounded moves, starting at the chosen anchor.
         let minutes = 0;
         let xyFeed = 0;
+        // Reuse the estimator without adding extra moves or waits to the plot.
+        const estimate = {};
+        if (!estimateOnly) generateGCode(dry, estimate, true);
+        let lastUpdate = 0;
+        let lastPercent = -1;
+        let lastRemaining = -1;
         const commands = estimateOnly ? null : [
           absolute ? '; Absolute XY. Home before fitting pen. Start at paper contact height.' :
           freePlacement() ? '; Start at tip X' + numberInput('px') + ' Y' + numberInput('py') + ' at paper contact' :
           '; Start with the pen touching the paper at the ' +
             ($('anchor').selectedIndex ? 'bottom left' : 'centre') + ' of the layout',
-          'M104 S0', 'M140 S0', 'M107', 'G21', 'G91'
+          'M104 S0', 'M140 S0', 'M107', 'G21', 'G91', 'M75'
         ];
         let x = 0;
         let y = 0;
         let z = 0;
         const mm = value => (value / 1000).toFixed(3);
+
+        function reportProgress() {
+          if (!commands || !estimate.minutes) return;
+          const percent = Math.min(99, Math.floor(100 * minutes / estimate.minutes));
+          const remaining = Math.max(1, Math.ceil(estimate.minutes - minutes));
+          if (percent === lastPercent && remaining === lastRemaining) return;
+          if (lastPercent >= 0 && minutes - lastUpdate < 5 / 60) return;
+          commands.push('M73 P' + percent + ' R' + remaining);
+          commands.push('M117 ' + percent + '% ' + remaining + 'm left');
+          lastPercent = percent;
+          lastRemaining = remaining;
+          lastUpdate = minutes;
+        }
 
         function setAbsolute(enabled) {
           if (inAbsoluteMode === enabled) return;
@@ -1900,6 +1919,7 @@ Zażółć gęślą jaźń.</textarea>
           minutes += Math.abs(target - z) / 1000 / feed;
           commands?.push('G1 Z' + mm(target - z) + ' F' + feed);
           z = target;
+          if (commands) reportProgress();
         }
 
         function move([dx, dy], feed, tile) {
@@ -1913,8 +1933,10 @@ Zażółć gęślą jaźń.</textarea>
           commands?.push('G1 X' + mm(commandX) + ' Y' + mm(commandY) + (feed ? ' F' + feed : ''));
           x = targetX;
           y = targetY;
+          if (commands) reportProgress();
         }
 
+        reportProgress();
         liftTo(dry ? clearance : hop(paths[0].settings));
         // Establish the requested anchor even when the first stroke starts at [0, 0].
         if (absolute) move([0, 0], 1800);
@@ -1944,7 +1966,7 @@ Zażółć gęślą jaźń.</textarea>
         move([0, 0], 1800);
         if (dry) liftTo(0);
         setAbsolute(false);
-        commands?.push('M400');
+        commands?.push('M400', 'M73 P100 R0', 'M77', 'M117 Plot complete');
         timing.minutes = minutes;
         if (estimateOnly) return;
         return commands.join('\n') + '\n';
