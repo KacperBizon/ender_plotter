@@ -195,6 +195,9 @@
         color: #15547c;
         background: #e3f2fc;
       }
+      #files button:first-child { flex: 1; min-width: 0; text-align: left; }
+      #files button[aria-pressed="true"] { background: #2c84b6; color: white; }
+      canvas.over { outline: 2px dashed #2c84b6; }
       #files .row { margin: 6px 0; }
       .swatch {
         display: inline-block;
@@ -302,16 +305,10 @@
             </label>
             <input hidden multiple type="file" accept="image/png,image/jpeg,image/webp" id="upload">
             <button id="browse">Browse images…</button>
-            <small>Supported formats: PNG, JPEG, WebP</small>
+            <small>Or drop PNG, JPEG or WebP files on the plate.</small>
             <div id="notice" role="status"></div>
             <div id="files"></div>
-            <div id="layout" hidden>
-              <div class="pair">
-                <label>Columns<input id="columns" type="number" min="1" value="2"></label>
-                <label>Gutter (mm)<input id="gutter" type="number" min="0" max="50" step="any" value="4"></label>
-              </div>
-              <small>Images fit equal cells in file order. Size and anchor apply to the entire grid.</small>
-            </div>
+            <small id="freeHint" hidden>Drag images on the plate. Select one and press Del to remove it. For overlapping images, select a filename first. Size applies to the selection.</small>
             <div class="pair">
               <label>
                 Longest side (mm)
@@ -335,7 +332,7 @@
               </select>
             </label>
             <small id="placementHint"></small>
-            <label>
+            <label id="anchorLabel">
               Drawing anchor
               <select id="anchor">
                 <option>Centre of drawing</option>
@@ -354,7 +351,7 @@
             </div>
             <div class="pair">
               <button id="pageCentre">Centre on page<br>220 × 220 mm</button>
-              <button id="fit">Centre in usable area<br><span id="usableSize"></span></button>
+              <button id="fit"><span id="fitLabel">Centre in usable area</span><br><span id="usableSize"></span></button>
             </div>
             <div id="offsets" hidden>
               <div class="pair">
@@ -373,6 +370,7 @@
         <div class="settings-group">
           <fieldset>
             <legend>03 &nbsp; STROKES</legend>
+            <small id="selection" hidden></small>
             <label>
               Technique
               <select id="mode">
@@ -380,6 +378,7 @@
                 <option>Shading · wave lines</option>
                 <option>Pencil · four pressure levels</option>
                 <option>Pencil · density hatching</option>
+                <option disabled hidden>Mixed techniques</option>
               </select>
             </label>
             <div class="pair">
@@ -408,7 +407,7 @@
               <label>Pen speed (mm/s)<input id="speed" type="number" min="1" max="100" step="0.1" value="18"></label>
             </div>
             <small>
-              Hop is the lift above paper. Changing design or technique resets speed.
+              Hop is the lift above paper. Changing technique resets speed and spacing. The pen pauses 5 ms before lifting.
             </small>
           </fieldset>
           <fieldset>
@@ -454,10 +453,10 @@
           <b>Build plate · 220 × 220 mm</b>
           <strong id="dims"></strong>
         </div>
-        <canvas id="view" width="1680" height="1680" aria-label="Build plate in millimetres. Click to position the tip."></canvas>
+        <canvas id="view" width="1680" height="1680" aria-label="Build plate in millimetres. Drag to move an image. Click to select. Shift-click to position the tip."></canvas>
         <div class="row">
-          <small>
-            <b class="dot">⊕</b> Tip at start · click plate to move</small>
+          <small id="startHint">
+            <b class="dot">⊕</b> Start · Shift-click to move</small>
           <small id="zoneHint"></small>
         </div>
         <p id="info"></p>
@@ -473,7 +472,7 @@
             <li id="startStep">Move the pen to your chosen anchor and lower it until it just touches the paper.</li>
             <li>Run the raised check. If the path clears all clips and the tip returns to contact, start the plot.</li>
           </ol>
-          <small>Recheck the start if motors release. The plot ends pen up. G91 stays active.</small>
+          <small>Recheck the start if motors release. Allow 50 mm of upward clearance. The plot ends 50 mm above the start. Lower 50 mm to repeat. G91 stays active.</small>
         </div>
       </article>
     </main>
@@ -555,6 +554,66 @@
       alpine(demo.getContext('2d'));
 
       const uploads = [];
+      const selected = new Set();
+      const fields = ['mode', 'gap', 'tip', 'cut', 'hop', 'speed', 'pressure', 'shade0', 'shade1', 'shade2', 'shade3'];
+      const readSettings = () => Object.fromEntries(fields.map(id => [id, id === 'mode' ? mode.selectedIndex : $(id).value]));
+      const defaults = readSettings();
+      let tiles = [];
+
+      function selectImage(item, toggle = false) {
+        if (!toggle) selected.clear();
+        if (item) {
+          if (selected.has(item)) selected.delete(item);
+          else selected.add(item);
+        }
+        if (!selected.size) uploads.forEach(image => selected.add(image));
+        showSettings();
+        listFiles();
+        render();
+      }
+
+      function showSettings() {
+        const first = selected.values().next().value;
+        if (!first) return;
+        $('size').value = first.size;
+        for (const id of fields) {
+          if (id === 'mode') mode.selectedIndex = first.settings.mode;
+          else $(id).value = first.settings[id];
+        }
+      }
+
+      function updateSettings(ids) {
+        if (design.selectedIndex !== 2) {
+          if (tiles.length) Object.assign(tiles[0].settings, readSettings(), { mode: design.selectedIndex ? mode.selectedIndex : 0 });
+          return;
+        }
+        const values = readSettings();
+        for (const item of selected) {
+          for (const id of ids) item.settings[id] = values[id];
+        }
+      }
+
+      function describeSelection() {
+        const group = Array.from(selected);
+        const active = design.selectedIndex === 2 && group.length;
+        $('selection').hidden = !active;
+        const sizesDiffer = active && group.some(item => item.size !== group[0].size);
+        for (const id of ['size', 'scale', 'pct']) {
+          $(id).style.outline = sizesDiffer ? '2px dashed #d8500a' : '';
+        }
+        const mixed = fields.filter(id => active && group.some(item => item.settings[id] !== group[0].settings[id]));
+        for (const id of fields) {
+          $(id).style.outline = mixed.includes(id) ? '2px dashed #d8500a' : '';
+        }
+        if (!active) return;
+        const title = group.length === uploads.length ? 'All images' : group.length + ' of ' + uploads.length;
+        $('selection').textContent = title + ' selected · Ctrl-click to toggle · Click empty plate for all.' +
+          (mixed.length ? ' Dashed fields vary. Showing image ' + (uploads.indexOf(group[0]) + 1) + '.' : '');
+        if (mixed.includes('mode')) mode.selectedIndex = 4;
+        else mode.selectedIndex = group[0].settings.mode;
+        return mixed.includes('mode');
+      }
+
       const defaultSizes = [20, 100, 100];
       const inkColors = ['#b1bbc3', '#7c8993', '#455461', '#141b20'];
       const numberInput = id => Number($(id).value);
@@ -567,34 +626,50 @@
       let ready = false;
       let loading = false;
 
-      // Keep a single image's aspect ratio. Multiple images share a grid of square cells.
-      function layoutImages(images, size) {
-        if (images.length < 2) {
-          const image = images[0];
-          const ratio = image ? image.width / image.height : 1;
-          widthMm = size * Math.min(1, ratio);
-          heightMm = size / Math.max(1, ratio);
-          return [{ image, x: 0, y: 0, width: widthMm, height: heightMm }];
+      // Uploaded images keep their own centre in plate coordinates, independent of the tip.
+      const freePlacement = () => design.selectedIndex === 2;
+
+      function dimensions(image, size) {
+        const ratio = image ? image.width / image.height : 1;
+        return { width: size * Math.min(1, ratio), height: size / Math.max(1, ratio) };
+      }
+
+      function bounds(items) {
+        let left = Infinity, bottom = Infinity, right = -Infinity, top = -Infinity;
+        for (const item of items) {
+          const { width, height } = dimensions(item.image, item.size);
+          left = Math.min(left, item.x - width / 2);
+          bottom = Math.min(bottom, item.y - height / 2);
+          right = Math.max(right, item.x + width / 2);
+          top = Math.max(top, item.y + height / 2);
         }
+        return { left, bottom, right, top };
+      }
 
-        const columns = Math.min(images.length, numberInput('columns'));
-        const rows = Math.ceil(images.length / columns);
-        const gap = numberInput('gutter');
-        const longest = Math.max(rows, columns);
-        const cell = (size - (longest - 1) * gap) / longest;
-        widthMm = columns * cell + (columns - 1) * gap;
-        heightMm = rows * cell + (rows - 1) * gap;
-
-        return images.map((image, index) => {
-          const scale = cell / Math.max(image.width, image.height);
-          const width = image.width * scale;
-          const height = image.height * scale;
-          return {
-            image, width, height,
-            x: (index % columns) * (cell + gap) + (cell - width) / 2,
-            y: Math.floor(index / columns) * (cell + gap) + (cell - height) / 2
-          };
-        });
+      // Only the raised check uses the outer bounds. Strokes stay local while dragging.
+      function positionTiles() {
+        let x = numberInput('px'), y = numberInput('py');
+        if (freePlacement()) {
+          const { left, bottom, right, top } = bounds(uploads);
+          widthMm = right - left;
+          heightMm = top - bottom;
+          x = left;
+          y = bottom;
+          for (const tile of tiles) {
+            tile.x = tile.item.x - tile.width / 2 - left;
+            tile.y = top - tile.item.y - tile.height / 2;
+          }
+        } else if (!$('anchor').selectedIndex) {
+          x -= widthMm / 2;
+          y -= heightMm / 2;
+        }
+        const dx = x - numberInput('px'), dy = y - numberInput('py');
+        box = [[0, 0], [widthMm, 0], [widthMm, heightMm], [0, heightMm], [0, 0]]
+          .map(([u, v]) => [dx + u, dy + v]);
+        for (const tile of tiles) {
+          tile.dx = dx + tile.x;
+          tile.dy = dy + heightMm - tile.y;
+        }
       }
 
       // A tip mounted left of the nozzle loses reach on the right, and vice versa.
@@ -608,15 +683,28 @@
         return { minX, maxX, width, left, strip: excluded / 1000 };
       }
 
+      // In relative mode the offset strip is only a guide. Keep the physical bed limits.
+      function placementLimits() {
+        return absoluteXY() ? plateLimits() : { minX: 0, maxX: 220, width: 220 };
+      }
+
       function centre(usableOnly = false) {
         const { minX, maxX } = plateLimits();
         const corner = $('anchor').selectedIndex === 1;
         const centreX = usableOnly ? (minX + maxX) / 2 : 110;
+        if (freePlacement() && selected.size) {
+          const { left, bottom, right, top } = bounds(selected);
+          for (const item of selected) {
+            item.x += centreX - (left + right) / 2;
+            item.y += 110 - (bottom + top) / 2;
+          }
+          return;
+        }
         $('px').value = +(centreX - (corner ? widthMm / 2 : 0)).toFixed(5);
         $('py').value = +(110 - (corner ? heightMm / 2 : 0)).toFixed(5);
       }
 
-      // Sample each image separately so wave lines never cross the gutters.
+      // Sample each image in its own local coordinates.
       function traceImage(tile, addStroke) {
         const { image, width, height } = tile;
         const raster = document.createElement('canvas');
@@ -627,9 +715,9 @@
         context.fillRect(0, 0, columns, pixelRows);
         context.drawImage(image, 0, 0, columns, pixelRows);
         const data = context.getImageData(0, 0, columns, pixelRows).data;
-        const technique = mode.selectedIndex;
-        const threshold = numberInput('cut');
-        const rows = Math.max(1, Math.round(height / numberInput('gap')));
+        const technique = tile.settings.mode;
+        const threshold = Number(tile.settings.cut);
+        const rows = Math.max(1, Math.round(height / tile.settings.gap));
         const pitch = height / rows;
         let previous = null;
 
@@ -696,19 +784,24 @@
       function render(keepPercent = false, recenter = false) {
         ready = false;
         paths = [];
+        tiles = [];
+        const mixed = describeSelection();
         box = [];
         widthMm = heightMm = 0;
         const index = design.selectedIndex;
         const images = index === 2 ? uploads.map(item => item.image) : index === 1 ? [demo] : [];
         const size = numberInput('size');
-        $('layout').hidden = images.length < 2;
+        $('freeHint').hidden = index !== 2;
+        $('anchorLabel').hidden = index === 2;
+        $('view').style.touchAction = index === 2 ? 'none' : 'manipulation';
+        placementHints();
         mode.disabled = $('gap').disabled = index === 0;
-        $('cut').disabled = !index || mode.selectedIndex !== 0;
+        $('cut').disabled = !index || (!mixed && mode.selectedIndex !== 0);
         $('thresholdControls').hidden = $('cut').disabled;
         $('level').textContent = $('cut').value;
-        $('shades').hidden = !pressureMode();
+        $('shades').hidden = !mixed && !pressureMode();
         $('singlePressure').hidden = pressureMode();
-        $('technique').textContent = index ? [
+        $('technique').textContent = mixed ? 'Mixed techniques · choose one to apply to the selection.' : index ? [
           ' Pixels below the threshold are drawn.',
           ' Darker pixels produce wider waves.',
           ' Four grey bands use the four travel settings below.',
@@ -719,31 +812,33 @@
         $('base').textContent = '100% = ' + defaultSizes[index] + ' mm · aspect ratio locked';
         if (loading) return preview('Loading images…');
         if (index === 2 && !images.length) return preview('Browse to select local images.');
-        if (!validInputs(['size', 'gap'])) return preview('Check size (5–220 mm) and spacing (0.15–5 mm).');
-        if (images.length > 1 && !validInputs(['columns', 'gutter'])) return preview('Check columns and gutter.');
-
-        const tiles = layoutImages(images, size);
+        if (!validInputs(['size'])) return preview('Check size (5–220 mm) and spacing (0.15–5 mm).');
+        tiles = (index ? images : [null]).map((image, i) => {
+          const item = index === 2 ? uploads[i] : null;
+          return { image, item, x: 0, y: 0, ...dimensions(image, item ? item.size : size) };
+        });
+        tiles.forEach(tile => {
+          tile.settings = tile.item ? tile.item.settings : readSettings();
+          if (!index) tile.settings.mode = 0;
+        });
+        const invalid = tiles.find(tile => !validSetting(tile.settings, 'gap'));
+        if (invalid) return preview('Check spacing (0.15–5 mm) for ' + (invalid.item?.name || 'the design') + '.');
         if (tiles.some(tile => Math.min(tile.width, tile.height) < 2)) {
-          return preview('Each image must be at least 2 mm on both sides. Increase size or reduce the gutter.');
+          return preview('Each image must be at least 2 mm on both sides. Increase the image size.');
         }
-        if (recenter) centre();
-
-        // Paths stay relative to the selected anchor until export.
-        const corner = $('anchor').selectedIndex === 1;
-        const originX = corner ? 0 : widthMm / 2;
-        const originY = corner ? 0 : heightMm / 2;
-        box = [[0, 0], [widthMm, 0], [widthMm, heightMm], [0, heightMm], [0, 0]]
-          .map(([x, y]) => [x - originX, y - originY]);
+        if (!freePlacement()) {
+          widthMm = tiles[0].width;
+          heightMm = tiles[0].height;
+          if (recenter) centre();
+        }
+        positionTiles();
 
         if (!index) {
-          paths.push({ points: box, tone: 3 });
+          paths.push({ points: box, tone: 3, settings: tiles[0].settings });
         } else {
           for (const tile of tiles) {
             traceImage(tile, (points, tone) => {
-              paths.push({
-                tone,
-                points: points.map(([x, y]) => [tile.x + x - originX, heightMm - tile.y - y - originY])
-              });
+              paths.push({ tile, tone, settings: tile.settings, points });
             });
           }
         }
@@ -759,28 +854,33 @@
         canvasY = y => plateBottom - y * pixelsPerMm;
 
       function preview(error = '') {
-        const { minX, maxX, width, left, strip } = plateLimits();
+        if (ready && freePlacement()) positionTiles();
+        const guide = plateLimits();
+        const { left, strip } = guide;
+        const { minX, maxX, width } = placementLimits();
+        $('startHint').hidden = absoluteXY();
+        $('fitLabel').textContent = absoluteXY() ? 'Centre in usable area' : 'Centre in suggested area';
         $('px').min = minX;
         $('px').max = maxX;
-        $('usableSize').textContent = width + ' × 220 mm';
-        $('zoneHint').textContent = '10 mm grid · ' + (left ? 'left ' : 'right ') + strip + ' mm excluded';
+        $('usableSize').textContent = guide.width + ' × 220 mm';
+        $('zoneHint').textContent = '10 mm grid · ' + (left ? 'left ' : 'right ') + strip + (absoluteXY() ? ' mm excluded' : ' mm advisory');
         const anchorIndex = $('anchor').selectedIndex,
           tipX = numberInput('px'),
           tipY = numberInput('py'),
-          x = tipX - (anchorIndex ? 0 : widthMm / 2),
-          y = tipY - (anchorIndex ? 0 : heightMm / 2),
-          tipWidth = numberInput('tip');
+          x = tipX + (box[0]?.[0] || 0),
+          y = tipY + (box[0]?.[1] || 0),
+          top = y + heightMm;
         const context = ctx,
           blue = '#2C84B6',
           gray = '#48647a',
           orange = '#d8500a';
-        const valid = ['px', 'py', 'tip'].every(id => $(id).value && $(id).checkValidity());
+        const valid = ['px', 'py'].every(id => $(id).value && $(id).checkValidity());
         if (!valid) {
-          error = 'Check tip coordinates (X ' + minX + '–' + maxX + ', Y 0–220 mm) and width (0.05–5 mm).';
+          error = 'Check tip coordinates (X ' + minX + '–' + maxX + ', Y 0–220 mm).';
         }
         const outside = x < minX - .00001 || y < -.00001 || x + widthMm > maxX + .00001 || y + heightMm > 220.00001;
         if (!error && outside) {
-          error = 'Outside the usable ' + width + ' × 220 mm area. Move the tip or reduce the size.';
+          error = 'Outside the usable ' + width + ' × 220 mm area. Move or resize the artwork.';
         }
         // Check the rounded offsets too, including the raised check's corners.
         const roundedOutside = box.some(([dx, dy]) => {
@@ -826,22 +926,24 @@
             label(i, plateLeft - 52, canvasY(i));
           }
         }
-        context.fillStyle = 'rgba(230, 120, 55, 0.14)';
-        const edge = canvasX(left ? minX : maxX);
+        context.fillStyle = absoluteXY() ? 'rgba(230, 120, 55, 0.14)' : 'rgba(230, 120, 55, 0.06)';
+        const edge = canvasX(left ? guide.minX : guide.maxX);
         const stripX = left ? plateLeft : edge;
         const stripWidth = strip * pixelsPerMm;
         context.fillRect(stripX, plateLeft, stripWidth, 1320);
-        line(edge, plateLeft, edge, plateBottom, orange, 4);
-        context.save();
-        context.translate(stripX + stripWidth / 2, 840);
-        if (stripWidth < 220) {
-          context.rotate(-Math.PI / 2);
-          label('NO PLOT · ' + strip + ' mm', 0, 0, Math.min(32, stripWidth * .8), '#9a4112');
-        } else {
-          label('NO PLOT', 0, -25, 36, '#9a4112');
-          label(strip + ' mm', 0, 24, 32, '#9a4112');
+        if (absoluteXY()) {
+          line(edge, plateLeft, edge, plateBottom, orange, 4);
+          context.save();
+          context.translate(stripX + stripWidth / 2, 840);
+          if (stripWidth < 220) {
+            context.rotate(-Math.PI / 2);
+            label('NO PLOT · ' + strip + ' mm', 0, 0, Math.min(32, stripWidth * .8), '#9a4112');
+          } else {
+            label('NO PLOT', 0, -25, 36, '#9a4112');
+            label(strip + ' mm', 0, 24, 32, '#9a4112');
+          }
+          context.restore();
         }
-        context.restore();
         label('X / mm', 840, 1610, 32);
         context.save();
         context.translate(45, 840);
@@ -857,27 +959,42 @@
         context.clip();
         if (ready && valid) {
           context.strokeStyle = '#141b20';
-          context.lineWidth = tipWidth * pixelsPerMm;
+          let previousWidth = 0;
           context.lineCap = context.lineJoin = 'round';
           // Batch adjacent strokes of the same tone to keep large previews responsive.
           let previousTone = -1;
           for (let i = 0; i < paths.length; i++) {
-            const { points, tone } = paths[i];
-            if (tone !== previousTone || i % 200 === 0) {
+            const { points, tone, settings, tile } = paths[i];
+            if (tone !== previousTone || settings.tip !== previousWidth || i % 200 === 0) {
               if (i) context.stroke();
               context.beginPath();
               context.strokeStyle = inkColors[tone];
               previousTone = tone;
+              previousWidth = settings.tip;
+              context.lineWidth = settings.tip * pixelsPerMm;
             }
             points.forEach(([dx, dy], index) => {
-              context[index ? 'lineTo' : 'moveTo'](canvasX(tipX + dx), canvasY(tipY + dy));
+              context[index ? 'lineTo' : 'moveTo'](canvasX(tipX + (tile ? tile.dx + dx : dx)),
+                canvasY(tipY + (tile ? tile.dy - dy : dy)));
             });
           }
           if (paths.length) context.stroke();
           context.strokeStyle = color;
           context.lineWidth = 3;
           context.setLineDash([12, 9]);
-          context.strokeRect(canvasX(x), canvasY(y + heightMm), widthMm * pixelsPerMm, heightMm * pixelsPerMm);
+          if (!freePlacement()) context.strokeRect(canvasX(x), canvasY(y + heightMm), widthMm * pixelsPerMm, heightMm * pixelsPerMm);
+          context.setLineDash([]);
+          context.strokeStyle = blue;
+          context.lineWidth = 5;
+          for (const tile of tiles) {
+            if (!tile.item) continue;
+            const active = selected.has(tile.item);
+            context.strokeStyle = active ? blue : '#48647a88';
+            context.lineWidth = active ? 5 : 2;
+            context.setLineDash(active ? [] : [10, 8]);
+            context.strokeRect(canvasX(x + tile.x), canvasY(top - tile.y),
+              tile.width * pixelsPerMm, tile.height * pixelsPerMm);
+          }
         }
         context.restore();
         if (ready && valid && !outside) {
@@ -893,7 +1010,7 @@
           dim(canvasY(y + heightMm), canvasY(y), heightMm);
           context.restore();
         }
-        if (valid) {
+        if (valid && !absoluteXY()) {
           let markerX = canvasX(tipX),
             markerY = canvasY(tipY);
           context.beginPath();
@@ -913,10 +1030,13 @@
             ' mm   ·   ' + paths.length.toLocaleString() +
             ' strokes' : '';
         $('status').className = error ? 'bad' : '';
-        $('status').textContent = error || (absoluteXY() ? 'Absolute XY · ' : 'Start at ') + (anchorIndex ? 'bottom left' : 'centre') +
+        $('status').textContent = error || (absoluteXY() ? 'Absolute XY · ' : 'Start at ') + (freePlacement() ? (absoluteXY() ? 'start' : 'orange marker') : anchorIndex ? 'bottom left' : 'centre') +
             ' · tip X ' + tipX +
             ' / Y ' + tipY +
-            ' mm · hop ' + numberInput('hop') + ' mm · ' + numberInput('speed') + ' mm/s';
+            ' mm · hop ' + settingSummary('hop') + ' mm · ' + settingSummary('speed') + ' mm/s';
+        if (!error && !absoluteXY() && (Math.min(x, tipX) < guide.minX || Math.max(x + widthMm, tipX) > guide.maxX)) {
+          $('status').textContent += ' · Check pen reach in the shaded area before plotting.';
+        }
         $('dry').disabled = $('save').disabled = !!error || !ready;
       }
 
@@ -928,6 +1048,18 @@
           Math.round((numberInput('px') - numberInput('offsetX')) * 1000),
           Math.round((numberInput('py') - numberInput('offsetY')) * 1000)
         ];
+      }
+
+      function settingSummary(id) {
+        const values = new Set(tiles.map(tile => Number(tile.settings[id])));
+        return values.size > 1 ? 'mixed' : [...values][0];
+      }
+
+      function validSetting(settings, id) {
+        const input = $(id).cloneNode();
+        input.disabled = false;
+        input.value = settings[id];
+        return input.value !== '' && input.checkValidity();
       }
 
       function motionError() {
@@ -948,13 +1080,18 @@
             }
           }
         }
-        if (!validInputs(['hop', 'speed'])) return 'Set hop to 0.1–10 mm and speed to 1–100 mm/s.';
-        if (pressureMode()) {
+        for (const { settings, item } of tiles) {
+          const prefix = item ? item.name + ' · ' : '';
+          if (!validSetting(settings, 'tip')) return prefix + 'Set tip width to 0.05–5 mm.';
+          if (!validSetting(settings, 'hop') || !validSetting(settings, 'speed')) {
+            return prefix + 'Set hop to 0.1–10 mm and speed to 1–100 mm/s.';
+          }
+          if (settings.mode !== 2) continue;
           const ids = ['shade0', 'shade1', 'shade2', 'shade3'];
-          if (!validInputs(ids)) return 'Each shade needs 0–0.100 mm of extra travel in 0.001 mm steps.';
-          const depths = ids.map(numberInput);
+          if (!ids.every(id => validSetting(settings, id))) return prefix + 'Check shade travel (0–0.100 mm).';
+          const depths = ids.map(id => Number(settings[id]));
           if (depths.some((value, i) => i && value <= depths[i - 1])) {
-            return 'Increase extra travel from light to dark. For constant pressure use density hatching.';
+            return prefix + 'Increase extra travel from light to dark. For constant pressure use density hatching.';
           }
         }
         return '';
@@ -963,13 +1100,14 @@
       // Marlin switches all axes together. Use G90 only for absolute XY and G91 for every Z move.
       // Integer micrometres keep rounding errors from accumulating across relative moves.
       function generateGCode(dry) {
-        const hop = Math.round(numberInput('hop') * 1000);
-        const drawFeed = Math.round(numberInput('speed') * 60);
+        const hop = settings => Math.round(settings.hop * 1000);
+        const clearance = Math.max(...tiles.map(tile => hop(tile.settings)));
         const absolute = absoluteXY();
         const [originX, originY] = absolute ? nozzleAnchor() : [0, 0];
         let inAbsoluteMode = false;
         const commands = [
           absolute ? '; Absolute XY. Home before fitting pen. Start at paper contact height.' :
+          freePlacement() ? '; Start at tip X' + numberInput('px') + ' Y' + numberInput('py') + ' at paper contact' :
           '; Start with the pen touching the paper at the ' +
             ($('anchor').selectedIndex ? 'bottom left' : 'centre') + ' of the layout',
           'M104 S0', 'M140 S0', 'M107', 'G21', 'G91'
@@ -988,6 +1126,7 @@
         function liftTo(target) {
           if (target === z) return;
           setAbsolute(false);
+          if (target > 0 && z <= 0) commands.push('G4 P5');
           commands.push('G1 Z' + mm(target - z) + (target > z ? ' F240' : ' F120'));
           z = target;
         }
@@ -1003,25 +1142,30 @@
           y = targetY;
         }
 
-        liftTo(hop);
+        liftTo(dry ? clearance : hop(paths[0].settings));
         // Establish the requested anchor even when the first stroke starts at [0, 0].
         if (absolute) move([0, 0], 1800);
         if (dry) {
           move(box[0], 1800);
           for (let i = 1; i < box.length; i++) move(box[i], i === 1 ? 600 : 0);
         } else {
-          for (const { points, tone } of paths) {
-            const travel = numberInput(pressureMode() ? 'shade' + tone : 'pressure');
+          let previous = null;
+          for (const path of paths) {
+            const { tile, tone, settings } = path;
+            const points = tile ? path.points.map(([u, v]) => [tile.dx + u, tile.dy - v]) : path.points;
+            const drawFeed = Math.round(settings.speed * 60);
+            const travel = settings[settings.mode === 2 ? 'shade' + tone : 'pressure'];
             const [startX, startY] = points[0];
             // Adjacent tones can change depth in place. Lift before crossing any gap.
-            if (Math.round(startX * 1000) !== x || Math.round(startY * 1000) !== y) {
-              liftTo(hop);
+            if (previous !== settings || Math.round(startX * 1000) !== x || Math.round(startY * 1000) !== y) {
+              liftTo(previous && previous !== settings ? Math.max(hop(previous), hop(settings)) : hop(settings));
               move(points[0], 1800);
             }
+            previous = settings;
             liftTo(-Math.round(travel * 1000));
             for (let i = 1; i < points.length; i++) move(points[i], i === 1 ? drawFeed : 0);
           }
-          liftTo(hop);
+          liftTo(50000);
         }
         move([0, 0], 1800);
         if (dry) liftTo(0);
@@ -1033,8 +1177,10 @@
       function download(dry) {
         if (!ready || $('save').disabled || motionError()) return;
         const link = document.createElement('a');
-        const name = dry ? 'check' : ['square', 'lake', 'images'][design.selectedIndex];
-        link.download = name + ($('anchor').selectedIndex ? '_bl' : '_ctr') + (absoluteXY() ? '_abs' : '') + '.gcode';
+        const name = design.selectedIndex === 2
+          ? uploads[0].name.replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]/g, '_') + (uploads.length > 1 ? '_plus' + (uploads.length - 1) : '')
+          : ['square', 'lake'][design.selectedIndex];
+        link.download = (dry ? 'check_' : '') + name + '_' + settingSummary('hop') + '_' + settingSummary('speed') + '.gcode';
         link.href = URL.createObjectURL(new Blob([generateGCode(dry)], { type: 'text/plain' }));
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 3000);
@@ -1044,21 +1190,44 @@
       $('dry').onclick = () => download(true);
       $('browse').onclick = () => $('upload').click();
 
+      function removeImage(item) {
+        const index = uploads.indexOf(item);
+        if (index < 0) return;
+        uploads.splice(index, 1);
+        selected.delete(item);
+        if (preferred === item) preferred = null;
+        if (!selected.size) uploads.forEach(image => selected.add(image));
+        showSettings();
+        listFiles();
+        render();
+      }
+
+      // An empty plate click selects all images for editing. Delete only a single selection.
+      document.addEventListener('keydown', event => {
+        if (event.key !== 'Delete' || event.repeat || event.isComposing || event.defaultPrevented) return;
+        if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+        if (event.target.isContentEditable || event.target.matches('input, textarea, select')) return;
+        if (!freePlacement() || selected.size !== 1 || loading || drag) return;
+        event.preventDefault();
+        removeImage(selected.values().next().value);
+      });
+
       function listFiles() {
         $('files').replaceChildren();
         $('files').hidden = design.selectedIndex !== 2;
-        uploads.forEach(({ name }, index) => {
+        uploads.forEach((item, index) => {
           const row = document.createElement('div');
           row.className = 'row';
-          const label = document.createElement('span');
-          label.textContent = (index + 1) + '. ' + name;
+          const label = document.createElement('button');
+          label.textContent = (index + 1) + '. ' + item.name;
+          label.setAttribute('aria-pressed', selected.has(item));
+          label.onclick = e => {
+            selectImage(item, e.ctrlKey || e.metaKey);
+            preferred = item;
+          };
           const remove = document.createElement('button');
           remove.textContent = 'Remove';
-          remove.onclick = () => {
-            uploads.splice(index, 1);
-            listFiles();
-            render(false, true);
-          };
+          remove.onclick = () => removeImage(item);
           row.append(label, remove);
           $('files').append(row);
         });
@@ -1066,18 +1235,47 @@
 
       function reset() {
         $('size').value = defaultSizes[design.selectedIndex];
+        selected.clear();
+        if (design.selectedIndex === 2) {
+          uploads.forEach(item => selected.add(item));
+          showSettings();
+          listFiles();
+          render(false, true);
+          return;
+        }
         mode.selectedIndex = 0;
-        $('gap').value = .35;
-        $('pressure').value = '0';
+        for (const id of fields.slice(1)) $(id).value = defaults[id];
         $('speed').value = design.selectedIndex ? 18 : 15;
         listFiles();
         render(false, true);
       }
 
-      $('upload').onchange = async event => {
-        const files = Array.from(event.target.files);
-        if (!files.length) return;
+      $('upload').onchange = event => {
+        loadImages(Array.from(event.target.files));
         event.target.value = '';
+      };
+
+      $('view').ondragover = event => {
+        event.preventDefault();
+        $('view').classList.add('over');
+      };
+      $('view').ondragleave = () => $('view').classList.remove('over');
+      $('view').ondrop = event => {
+        event.preventDefault();
+        $('view').classList.remove('over');
+        loadImages(Array.from(event.dataTransfer.files), platePoint(event));
+      };
+
+      async function loadImages(files, drop) {
+        if (!files.length || loading) return;
+        const settings = { ...defaults };
+        if (selected.size) {
+          const group = Array.from(selected);
+          for (const id of fields) {
+            if (group.every(item => item.settings[id] === group[0].settings[id])) settings[id] = group[0].settings[id];
+          }
+        }
+        const added = [];
         loading = $('browse').disabled = true;
         render();
         const failed = [];
@@ -1087,7 +1285,7 @@
             const image = new Image();
             image.src = url;
             await image.decode();
-            uploads.push({ image, name: file.name });
+            added.push({ image, name: file.name, settings: { ...settings } });
           } catch {
             failed.push(file.name);
           } finally {
@@ -1096,14 +1294,39 @@
         }
         loading = $('browse').disabled = false;
         $('notice').textContent = failed.length ? 'Could not load ' + failed.join(', ') : '';
-        if (uploads.length && design.selectedIndex !== 2) {
+        if (!added.length) return render();
+        const { minX, maxX, width } = placementLimits();
+        const count = uploads.length + added.length;
+        const size = Math.max(5, Math.min(100, width, 105 / Math.sqrt(count)));
+        for (const item of added) {
+          item.size = +size.toFixed(2);
+          const half = item.size / 2;
+          const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+          const start = drop && item === added[0] ? drop : { x: (minX + maxX) / 2, y: 110 };
+          let best = -1;
+          // Prefer open space for new files without rearranging anything already placed.
+          for (let i = 0; i < 180; i++) {
+            const radius = 10 * Math.sqrt(i);
+            const x = clamp(start.x + radius * Math.cos(i * 2.4), minX + half, maxX - half);
+            const y = clamp(start.y + radius * Math.sin(i * 2.4), half, 220 - half);
+            const distance = Math.min(...uploads.map(other =>
+              Math.max(Math.abs(x - other.x), Math.abs(y - other.y)) / (half + other.size / 2)));
+            if (distance > best) {
+              item.x = +x.toFixed(3);
+              item.y = +y.toFixed(3);
+              best = distance;
+            }
+            if (best >= 1 || (drop && item === added[0])) break;
+          }
+          uploads.push(item);
+        }
+        if (design.selectedIndex !== 2) {
           design.selectedIndex = 2;
           reset();
         } else {
-          listFiles();
-          render(false, true);
+          selectImage(null);
         }
-      };
+      }
 
       design.onchange = reset;
       $('anchor').onchange = () => render(false, true);
@@ -1117,47 +1340,120 @@
       mode.onchange = () => {
         $('gap').value = mode.selectedIndex === 1 ? 1.15 : .35;
         $('speed').value = mode.selectedIndex === 1 ? 12 : 18;
+        updateSettings(['mode', 'gap', 'speed']);
         render();
       };
-      $('xyMode').onchange = () => {
+      function placementHints() {
         $('offsets').hidden = !absoluteXY();
         $('placementHint').textContent = absoluteXY()
           ? 'With correct pen offsets, the drawing lands exactly where the build plate preview shows it.'
+          : freePlacement() ? 'Start at the orange marker. Drag artwork separately or Shift-click to move the start.'
           : 'Move the pen to choose the drawing’s centre or bottom-left corner. X/Y only affect the preview.';
         $('startStep').textContent = absoluteXY()
-          ? 'Verify offsets and set paper contact height. The pen lifts and moves to the orange target automatically.'
+          ? 'Verify offsets and set paper contact height. The pen lifts and moves to the specified tip coordinates automatically.'
+          : freePlacement() ? 'Set the pen at the orange marker’s X/Y and lower it to paper contact.'
           : 'Move the pen to your chosen anchor and lower it until it just touches the paper.';
+      }
+
+      $('xyMode').onchange = () => {
+        placementHints();
         if (ready) preview();
         else render();
       };
-      for (const id of ['offsetX', 'offsetY', 'px', 'py', 'tip', 'pressure', 'hop', 'speed', 'shade0', 'shade1', 'shade2', 'shade3']) {
+      for (const id of ['offsetX', 'offsetY', 'px', 'py']) {
         $(id).oninput = () => ready ? preview() : render();
       }
-      for (const id of ['gap', 'size', 'cut', 'columns', 'gutter']) {
-        $(id).oninput = () => render();
+      for (const id of fields.slice(1)) {
+        $(id).oninput = () => {
+          updateSettings([id]);
+          if (!ready || id === 'gap' || id === 'cut') return render();
+          describeSelection();
+          preview();
+        };
       }
+      function resizeSelection(keepPercent = false) {
+        if (freePlacement() && validInputs(['size'])) {
+          for (const item of selected) item.size = numberInput('size');
+        }
+        render(keepPercent);
+      }
+      $('size').oninput = () => resizeSelection();
       $('pct').oninput = () => {
         $('size').value = +(numberInput('pct') * defaultSizes[design.selectedIndex] / 100).toFixed(5);
-        render(true);
+        resizeSelection(true);
       };
       $('scale').oninput = () => {
         $('size').value = $('scale').value;
-        render();
+        resizeSelection();
       };
 
-      $('view').onclick = e => {
-        let b = $('view').getBoundingClientRect(),
-          side = Math.min(b.width, b.height);
-        function pos(n, o, len) {
-          return Math.max(0, Math.min(220, Math.round(((n - o - (len - side) / 2) * 1680 / side - plateLeft) / pixelsPerMm)));
+      const view = $('view');
+      let drag = null;
+      let preferred = null;
+
+      function platePoint(event) {
+        const rect = view.getBoundingClientRect();
+        const side = Math.min(rect.width, rect.height);
+        return {
+          x: 110 + (event.clientX - rect.left - rect.width / 2) * 280 / side,
+          y: 110 - (event.clientY - rect.top - rect.height / 2) * 280 / side
+        };
+      }
+
+      function imageAt(point) {
+        if (!freePlacement()) return null;
+        const contains = item => {
+          const { width, height } = dimensions(item.image, item.size);
+          return Math.abs(point.x - item.x) <= width / 2 && Math.abs(point.y - item.y) <= height / 2;
+        };
+        // A filename click lets the user reach an image covered by another one.
+        const current = selected.size === 1 && selected.values().next().value;
+        return current && preferred === current && contains(current) ? current : uploads.findLast(contains);
+      }
+
+      view.onpointerdown = event => {
+        if (event.button !== 0 || drag || loading) return;
+        const point = platePoint(event);
+        if (!freePlacement() || event.shiftKey) {
+          for (const axis of ['x', 'y']) $('p' + axis).value = Math.max(0, Math.min(220, Math.round(point[axis])));
+          return ready ? preview() : render();
         }
-        $('px').value = pos(e.clientX, b.left, b.width);
-        $('py').value = 220 - pos(e.clientY, b.top, b.height);
-        if (ready) {
-          preview();
-        } else {
-          render();
+        const item = imageAt(point);
+        preferred = null;
+        const toggle = event.ctrlKey || event.metaKey;
+        if (!item || toggle) return selectImage(item, item && toggle);
+        view.setPointerCapture(event.pointerId);
+        drag = { id: event.pointerId, item, point, x: item.x, y: item.y };
+        view.style.cursor = 'grabbing';
+        if (selected.size !== 1 || !selected.has(item)) selectImage(item);
+      };
+
+      view.onpointermove = event => {
+        const point = platePoint(event);
+        if (!drag) {
+          view.style.cursor = !event.shiftKey && imageAt(point) ? 'grab' : 'crosshair';
+          return;
         }
+        if (event.pointerId !== drag.id) return;
+        const { item } = drag;
+        const { width, height } = dimensions(item.image, item.size);
+        function limit(value, extent) {
+          return Math.max(extent / 2, Math.min(220 - extent / 2, +value.toFixed(3)));
+        }
+        item.x = limit(drag.x + point.x - drag.point.x, width);
+        item.y = limit(drag.y + point.y - drag.point.y, height);
+        if (ready) preview();
+      };
+
+      view.onpointerup = view.onpointercancel = view.onlostpointercapture = event => {
+        if (drag?.id !== event.pointerId) return;
+        if (event.type === 'pointercancel') {
+          drag.item.x = drag.x;
+          drag.item.y = drag.y;
+          if (ready) preview();
+        }
+        drag = null;
+        view.style.cursor = 'crosshair';
       };
 
       $('xyMode').onchange();
