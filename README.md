@@ -8,10 +8,11 @@ Turn a Creality Ender 3 or Ender 3 Pro into a pen plotter. Convert images or typ
 
 ## Features
 
-- Drag PNG, JPEG or WebP images anywhere on the 220 × 220 mm plate. Ctrl-click to select several images and adjust their settings together.
+- Drag PNG, JPEG, WebP or SVG images onto the 220 × 220 mm plate. Use **Multi-select** or Ctrl-click to rotate or adjust several images together. Use **Move start** to place the tip marker with one tap.
+- Zoom and pan without changing the export. Overlap warnings compare rotated image frames, including transparent areas. You can dismiss the warning and export intentional overlaps.
 - Choose solid scan lines, wave shading, density hatching, four pencil pressure levels or portrait hatching.
 - Turn typed text into pen strokes with adjustable handwriting variation.
-- Preview the drawing and estimated plot time as you adjust scale, line spacing, speed and Z hop.
+- Preview the drawing, download size in KiB and estimated plot time as you adjust scale, line spacing, speed and Z hop.
 - Export a raised check and the final plot. The printer can show elapsed time, progress and estimated time remaining, depending on firmware and display support.
 
 ## Recommended pen holder
@@ -27,3 +28,7 @@ Mount [this snap-on pen holder](https://www.thingiverse.com/thing:3365530) on th
 5. If the path is clear and the tip still touches the paper, run the plot.
 
 The finished plot returns to the starting XY anchor **50 mm above the paper**. Both files leave the printer in relative mode (`G91`).
+
+## Raised checks
+
+**Perimeter** follows the outer box at the highest hop. It skips the interior. **Full route** repeats the plot’s XY moves at each image’s hop, uses the higher hop between images and lifts 50 mm for the return. Both checks return to contact at the anchor.

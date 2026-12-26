@@ -299,7 +299,7 @@
       }
 
       /* On shorter screens, place artwork and placement beside the drawing controls. */
-      @media (min-width: 801px) and (max-height: 1160px) {
+      @media (min-width: 801px) and (max-height: 1320px) {
         body { max-width: 1460px; }
         main {
           grid-template-columns: clamp(548px, 46vw, 630px) minmax(0, 1fr);
@@ -326,7 +326,7 @@
         .setup li { margin: 2px 0; }
       }
 
-      @media (min-width: 801px) and (max-width: 959px) and (max-height: 1160px) {
+      @media (min-width: 801px) and (max-width: 959px) and (max-height: 1320px) {
         main { grid-template-columns: minmax(0, 1fr); }
         article { position: static; }
       }
@@ -384,6 +384,69 @@
         h1 { font-size: 21px; }
         .theme-switch button { width: 52px; }
       }
+      .compact-tools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        align-items: center;
+        margin: 6px 0;
+      }
+      .compact-tools button {
+        width: auto;
+        padding: 6px 10px;
+        margin: 0;
+        font-size: 13px;
+        color: var(--accent-text);
+        background: var(--tint);
+      }
+      .compact-tools button[aria-pressed="true"], #files button[aria-pressed="true"],
+      #browse, #save, .theme-switch button[aria-pressed="true"] { background: #226e9b; color: white; }
+      #rotationTools label { margin: 0; flex: 1; min-width: 90px; }
+      #rotationTools input { width: 100%; }
+      #rotationTools { align-items: flex-end; }
+      #rotationTools button { min-height: 32px; }
+      #svgControls { padding: 6px 0; }
+      #vector { display: inline-block; width: auto; margin: 0 5px 0 0; }
+      #zoomTools { justify-content: center; }
+      #zoomValue { min-width: 50px; text-align: center; font-size: 13px; }
+      #view:focus-visible { outline: 2px solid var(--heading); }
+      #files .row button:first-child { overflow-wrap: anywhere; min-width: 0; }
+      #files .row button:last-child { flex-shrink: 0; }
+      #notice, #status { overflow-wrap: anywhere; }
+      #summary { min-width: 0; }
+      #timeBadge { flex-shrink: 0; }
+      #view { border-radius: 6px; }
+      @media (max-width: 480px) {
+        #info { flex-wrap: wrap; }
+        #timeBadge { flex-direction: row; }
+        #summary { width: 100%; }
+      }
+      @media (max-width: 800px) {
+        #jump { display: flex; gap: 10px; justify-content: center; position: sticky; top: 0;
+                padding: 8px; z-index: 3; background: var(--page); }
+        #jump a { color: var(--heading); font-weight: 600; }
+        section, article { scroll-margin-top: 44px; }
+      }
+      @media (min-width: 801px) { #jump { display: none; } }
+      /* Secondary tools stay inline and wrap on narrow screens. */
+      #checkTools, #overlapWarning { justify-content: space-between; }
+      #checkTools label { display: flex; gap: 6px; align-items: center; margin: 0; font-size: 13px; }
+      #checkMode { width: auto; margin: 0; padding: 5px 7px; }
+      #overlapText { flex: 1; min-width: 130px; overflow-wrap: anywhere; }
+      #moveStart { min-width: 90px; }
+      #status, #info { font-size: 13px; margin: 5px 0; }
+      #status { padding: 7px 9px; }
+      #zoomTools { margin: 4px 0; }
+      @media (min-width: 801px) {
+        fieldset { margin-bottom: 8px; }
+        section { padding: 12px; }
+        section label { margin-top: 4px; }
+        section small { line-height: 1.25; display: block; margin-top: 3px; }
+        .setup li { margin: 2px 0; }
+      }
+      @media (pointer: coarse) {
+        .compact-tools button, #checkMode, #files button { min-height: 40px; }
+      }
     </style>
   </head>
   <body>
@@ -394,8 +457,9 @@
         <button id="nightTheme" type="button" aria-pressed="true">Night</button>
       </div>
     </header>
+    <nav id="jump" aria-label="Jump to"><a href="#settings">Settings</a><a href="#preview">Preview</a><a href="#info">Export</a></nav>
     <main>
-      <section>
+      <section id="settings">
         <div class="settings-group">
           <fieldset>
             <legend>01 &nbsp; ARTWORK</legend>
@@ -416,12 +480,12 @@ Zażółć gęślą jaźń.</textarea>
               <small>Words wrap automatically. Press Enter for a new line. Polish letters are supported.</small>
             </label>
             <div id="imageControls">
-              <input hidden multiple type="file" accept="image/png,image/jpeg,image/webp" id="upload">
+              <input hidden multiple type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg" id="upload">
               <button id="browse">Browse images…</button>
-              <small>Or drop PNG, JPEG or WebP files on the plate.</small>
+              <small>Or drop PNG, JPEG, WebP or SVG files on the plate.</small>
               <div id="notice" role="status"></div>
               <div id="files"></div>
-              <small id="freeHint" hidden>Drag images on the plate. Select one and press Del to remove it. For overlapping images, select a filename first. Size applies to the selection.</small>
+              <small id="freeHint" hidden>Drag to move, use arrows to nudge or Del to remove one image. Size and rotation affect the selection.</small>
               <div class="pair">
                 <label>
                   Longest side (mm)
@@ -434,6 +498,16 @@ Zażółć gęślą jaźń.</textarea>
               </div>
               <input aria-label="Scale longest side" id="scale" type="range" min="5" max="220" step=".1" value="100">
               <small id="base"></small>
+              <div id="rotationTools" class="compact-tools">
+                <label>Rotation (°)<input id="rotation" type="number" step="any" min="-360" max="360" value="0"></label>
+                <button id="rotateLeft" title="Rotate 90° anticlockwise">↶ 90°</button>
+                <button id="rotateRight" title="Rotate 90° clockwise">↷ 90°</button>
+                <button id="rotateReset" title="Reset rotation">0°</button>
+              </div>
+              <div id="svgControls" hidden>
+                <label><input id="vector" type="checkbox">Trace SVG paths directly</label>
+                <small id="vectorHint"></small>
+              </div>
             </div>
           </fieldset>
           <fieldset>
@@ -500,7 +574,7 @@ Zażółć gęślą jaźń.</textarea>
               <input id="human" type="range" min="0" max="100" value="35">
               <div class="pair">
                 <label>Seed<input id="textSeed" type="number" min="0" max="4294967295" value="42"></label>
-                <label>Tip width (mm)<input id="textTip" type="number" min=".05" max="5" step="any" value=".35"></label>
+                <label>Tip width (mm)<input id="textTip" type="number" min=".05" max="5" step="0.05" value=".35"></label>
               </div>
               <small>At 0% each letter uses its original strokes. Change the seed to vary the writing.</small>
             </div>
@@ -551,7 +625,7 @@ Zażółć gęślą jaźń.</textarea>
               <label>Pen speed (mm/s)<input id="speed" type="number" min="1" max="100" step="1" value="18"></label>
             </div>
             <small>
-              Hop is the lift above paper. Changing technique resets speed and spacing. The pen pauses 5 ms before lifting.
+              Hop is measured above paper. Technique changes reset speed and spacing.
             </small>
           </fieldset>
           <fieldset>
@@ -592,22 +666,45 @@ Zażółć gęślą jaźń.</textarea>
           </fieldset>
         </div>
       </section>
-      <article>
+      <article id="preview">
         <div class="row">
           <b>Build plate · 220 × 220 mm</b>
           <strong id="dims"></strong>
         </div>
-        <canvas id="view" width="1680" height="1680" aria-label="Build plate in millimetres. Drag to move an image. Click to select. Shift-click to position the tip."></canvas>
+        <div class="compact-tools" id="zoomTools" role="group" aria-label="Preview only">
+          <button id="zoomOut" aria-label="Zoom out">−</button>
+          <output id="zoomValue">100%</output>
+          <button id="zoomIn" aria-label="Zoom in">+</button>
+          <button id="pan" aria-pressed="false" title="Drag the preview to pan. At 100%, Pan zooms to 150% first.">Pan</button>
+          <button id="zoomReset">Fit plate</button>
+          <button id="multiSelect" aria-pressed="false" hidden>Multi-select</button>
+          <button id="moveStart" aria-pressed="false" hidden>Move start</button>
+        </div>
+        <canvas tabindex="0" id="view" width="1680" height="1680" aria-label="Build plate in millimetres. Drag to move an image. Click to select. Shift-click to position the tip."></canvas>
         <div class="row">
+          <small id="panHint" role="status" hidden>Drag to pan. Select Pan again to edit.</small>
           <small id="startHint">
-            <b class="dot">⊕</b> Start · Shift-click to move</small>
+            <b class="dot">⊕</b> <span id="startGesture">Start point</span></small>
           <small id="zoneHint"></small>
         </div>
-        <p id="info">
+        <div class="warn compact-tools" id="overlapWarning" hidden>
+          <span id="overlapText" role="status"></span>
+          <button id="dismissOverlap">Dismiss</button>
+        </div>
+        <p id="info" style="scroll-margin-top:48px">
           <span id="summary"></span>
           <span id="timeBadge">Plot time <strong id="duration" aria-live="polite">—</strong></span>
         </p>
         <p id="status" role="status"></p>
+        <div class="compact-tools" id="checkTools">
+          <label>Raised check
+            <select id="checkMode">
+              <option value="box">Perimeter</option>
+              <option value="route">Full route</option>
+            </select>
+          </label>
+          <small id="checkHint"></small>
+        </div>
         <div class="pair">
           <button id="dry" disabled>Save raised check</button>
           <button id="save" disabled>Save G-code</button>
@@ -617,9 +714,9 @@ Zażółć gęślą jaźń.</textarea>
           <ol>
             <li>Home cold without the pen. Raise Z, fit the pen and tape the paper flat.</li>
             <li id="startStep">Move the pen to your chosen anchor and lower it until it just touches the paper.</li>
-            <li>Run the raised check. If the path clears all clips and the tip returns to contact, start the plot.</li>
+            <li>Run a raised check. Perimeter checks the outer box. Full route follows all strokes above the paper. Both return to contact.</li>
           </ol>
-          <small>Recheck the start if motors release. Allow 50 mm of upward clearance. The plot ends 50 mm above the start. Lower 50 mm to repeat. G91 stays active.</small>
+          <small>Allow 50 mm overhead for full route and plotting. Plots end 50 mm above the start.</small>
         </div>
       </article>
     </main>
@@ -1251,6 +1348,7 @@ Zażółć gęślą jaźń.</textarea>
         };
       }
 
+      let sampleAngle = 0;
       const uploads = [];
       const selected = new Set();
       const fields = ['mode', 'gap', 'tip', 'cut', 'hop', 'speed', 'pressure', 'shade0', 'shade1', 'shade2', 'shade3', 'hatchSeed', 'variation', 'cross', 'straight'];
@@ -1288,7 +1386,10 @@ Zażółć gęślą jaźń.</textarea>
         }
         const values = readSettings();
         for (const item of selected) {
-          for (const id of ids) item.settings[id] = values[id];
+          for (const id of ids) {
+            if (item.vector && id === 'mode') item.imageMode = values[id];
+            else item.settings[id] = values[id];
+          }
         }
       }
 
@@ -1317,7 +1418,7 @@ Zażółć gęślą jaźń.</textarea>
         }
         if (!active) return;
         const title = group.length === uploads.length ? 'All images' : group.length + ' of ' + uploads.length;
-        $('selection').textContent = title + ' selected · Ctrl-click to toggle · Click empty plate for all.' +
+        $('selection').textContent = title + ' selected · Multi-select or Ctrl-click to toggle. Tap empty plate for all.' +
           (mixed.length ? ' Dashed fields vary. Showing image ' + (uploads.indexOf(group[0]) + 1) + '.' : '');
         if (mixed.includes('mode')) mode.selectedIndex = 5;
         else mode.selectedIndex = group[0].settings.mode;
@@ -1344,10 +1445,103 @@ Zażółć gęślą jaźń.</textarea>
         return { width: size * Math.min(1, ratio), height: size / Math.max(1, ratio) };
       }
 
+      // Rotate finished strokes so all techniques retain their original spacing and pressure.
+      function rotatedSize(image, size, angle = 0) {
+        const { width: sourceWidth, height: sourceHeight } = dimensions(image, size);
+        const radians = angle * Math.PI / 180;
+        const sin = +Math.sin(radians).toFixed(12);
+        const cos = +Math.cos(radians).toFixed(12);
+        return {
+          sourceWidth, sourceHeight, sin, cos, radians,
+          width: Math.abs(cos) * sourceWidth + Math.abs(sin) * sourceHeight,
+          height: Math.abs(sin) * sourceWidth + Math.abs(cos) * sourceHeight
+        };
+      }
+
+      function rotatePoints(tile, points) {
+        if (!tile.radians) return points;
+        return points.map(([u, v]) => {
+          const x = u - tile.sourceWidth / 2, y = v - tile.sourceHeight / 2;
+          return [
+            tile.width / 2 + tile.cos * x - tile.sin * y,
+            tile.height / 2 + tile.sin * x + tile.cos * y
+          ];
+        });
+      }
+
+      function artworkControls() {
+        const group = Array.from(selected);
+        $('rotationTools').hidden = design.selectedIndex !== 1 && !(freePlacement() && group.length);
+        const angles = new Set(freePlacement() ? group.map(item => item.angle) : [sampleAngle]);
+        if (document.activeElement !== $('rotation')) {
+          $('rotation').value = angles.size === 1 ? [...angles][0] : '';
+          $('rotation').placeholder = angles.size > 1 ? 'Mixed' : '0';
+        }
+        const svgItems = group.filter(item => item.svg);
+        $('svgControls').hidden = !freePlacement() || !svgItems.length;
+        const supported = svgItems.filter(item => item.svg.lines);
+        const direct = supported.filter(item => item.vector).length;
+        $('vector').disabled = !supported.length;
+        $('vector').checked = direct > 0;
+        $('vector').indeterminate = direct > 0 && direct !== supported.length;
+        $('vectorHint').textContent = $('vector').disabled
+          ? 'Select a simple SVG for direct paths. Complex SVGs use the image techniques.'
+          : 'Direct paths follow outlines once, ignoring fills, colours and line weights. Uncheck for image shading.';
+        if (supported.length && supported.length < svgItems.length) {
+          $('vectorHint').textContent += ' Only compatible SVGs in this selection will change.';
+        }
+        const vectorOnly = freePlacement() && direct > 0 && direct === group.length;
+        if (vectorOnly) {
+          mode.disabled = $('gap').disabled = true;
+          $('hatching').hidden = $('thresholdControls').hidden = true;
+          $('technique').textContent = 'SVG paths · one pen stroke per contour.';
+        }
+      }
+
+      function rotateArtwork(value, relative = false) {
+        const apply = old => relative ? (old + value) % 360 : value;
+        if (freePlacement()) {
+          for (const item of selected) item.angle = apply(item.angle);
+        } else sampleAngle = apply(sampleAngle);
+        render();
+      }
+
+      $('rotation').oninput = () => {
+        if (!validInputs(['rotation'])) {
+          invalidate();
+          return preview('Enter a rotation from −360° to 360°.');
+        }
+        rotateArtwork(numberInput('rotation'));
+      };
+      $('rotation').onblur = () => {
+        if (!$('rotation').value) {
+          $('rotation').value = '0';
+          rotateArtwork(0);
+        }
+      };
+      $('rotateLeft').onclick = () => rotateArtwork(-90, true);
+      $('rotateRight').onclick = () => rotateArtwork(90, true);
+      $('rotateReset').onclick = () => rotateArtwork(0);
+      $('vector').onchange = () => {
+        for (const item of selected) {
+          if (!item.svg?.lines) continue;
+          if (item.vector === $('vector').checked) continue;
+          item.vector = $('vector').checked;
+          if (item.vector) {
+            item.imageMode = item.settings.mode;
+            item.settings.mode = 0;
+          } else {
+            item.settings.mode = item.imageMode ?? 0;
+          }
+        }
+        showSettings();
+        render();
+      };
+
       function bounds(items) {
         let left = Infinity, bottom = Infinity, right = -Infinity, top = -Infinity;
         for (const item of items) {
-          const { width, height } = dimensions(item.image, item.size);
+          const { width, height } = rotatedSize(item.image, item.size, item.angle);
           left = Math.min(left, item.x - width / 2);
           bottom = Math.min(bottom, item.y - height / 2);
           right = Math.max(right, item.x + width / 2);
@@ -1635,7 +1829,7 @@ Zażółć gęślą jaźń.</textarea>
         const size = numberInput('size');
         $('freeHint').hidden = index !== 2;
         $('anchorLabel').hidden = index === 2;
-        $('view').style.touchAction = index === 2 ? 'none' : 'manipulation';
+        syncZoom();
         placementHints();
         $('writing').hidden = $('editor').hidden = !textMode();
         $('imageStrokes').hidden = $('imageControls').hidden = textMode();
@@ -1649,28 +1843,30 @@ Zażółć gęślą jaźń.</textarea>
         $('singlePressure').hidden = pressureMode();
         $('technique').textContent = mixed ? 'Mixed techniques · choose one to apply to the selection.' : index ? [
           ' Pixels below the threshold are drawn.',
-          ' Darker pixels produce wider waves.',
+          ' Darker pixels produce wider waves. White areas still receive a straight line.',
           ' Four grey bands use the four travel settings below.',
           ' Darker areas use more lines at the same pressure.',
           ' Curved lines follow local contours. The second pass adds depth to shadows.'
         ][mode.selectedIndex] : '';
+        artworkControls();
         $('scale').value = size;
         if (!keepPercent) $('pct').value = +(size / defaultSizes[index] * 100).toFixed(3);
         $('base').textContent = '100% = ' + defaultSizes[index] + ' mm · aspect ratio locked';
+        if (!$('rotationTools').hidden && !$('rotation').checkValidity()) return preview('Enter a rotation from −360° to 360°.');
         if (loading) return preview('Loading images…');
         if (textMode()) return drawText(recenter);
         if (index === 2 && !images.length) return preview('Browse to select local images.');
         if (!validInputs(['size'])) return preview('Check size (5–220 mm) and spacing (0.15–5 mm).');
         tiles = (index ? images : [null]).map((image, i) => {
           const item = index === 2 ? uploads[i] : null;
-          return { image, item, x: 0, y: 0, ...dimensions(image, item ? item.size : size) };
+          return { image, item, x: 0, y: 0, ...rotatedSize(image, item ? item.size : size, item ? item.angle : sampleAngle) };
         });
         tiles.forEach(tile => {
           tile.settings = tile.item ? tile.item.settings : readSettings();
           if (!index) tile.settings.mode = 0;
         });
-        const invalid = tiles.find(tile => !validSetting(tile.settings, 'gap'));
-        if (invalid) return preview('Check spacing (0.15–5 mm) for ' + (invalid.item?.name || 'the design') + '.');
+        const invalid = tiles.find(tile => !tile.item?.vector && !validSetting(tile.settings, 'gap'));
+        if (invalid) return preview('Check spacing (0.15–5 mm in 0.05 mm steps) for ' + (invalid.item?.name || 'the design') + '.');
         if (tiles.some(tile => Math.min(tile.width, tile.height) < 2)) {
           return preview('Each image must be at least 2 mm on both sides. Increase the image size.');
         }
@@ -1685,13 +1881,25 @@ Zażółć gęślą jaźń.</textarea>
           paths.push({ points: box, tone: 3, settings: tiles[0].settings });
         } else {
           for (const tile of tiles) {
-            const result = traceImage(tile, (points, tone) => appendStroke(tile, points, tone, false));
+            const start = paths.length;
+            const source = { ...tile, width: tile.sourceWidth, height: tile.sourceHeight };
+            const add = (points, tone = 3) => appendStroke(tile, rotatePoints(tile, points), tone, true);
+            if (tile.item?.vector) {
+              for (const stroke of tile.item.svg.lines) {
+                add(stroke.map(([x, y]) => [x * source.width, y * source.height]));
+              }
+              if (paths.length === start) tile.empty = true;
+              continue;
+            }
+            const result = traceImage(source, (points, tone) =>
+              appendStroke(tile, rotatePoints(tile, points), tone, false));
             if (result) {
               if (result instanceof Promise) preview('Tracing portrait…');
               const strokes = await result;
               if (request !== revision || !strokes) return;
-              for (const points of strokes) appendStroke(tile, points);
+              for (const points of strokes) add(points);
             }
+            if (tile.item && paths.length === start) tile.empty = true;
           }
         }
         ready = true;
@@ -1705,12 +1913,54 @@ Zażółć gęślą jaźń.</textarea>
         canvasX = x => plateLeft + x * pixelsPerMm,
         canvasY = y => plateBottom - y * pixelsPerMm;
 
+      // Test both local axes of both rectangles. A shared edge is not an overlap.
+      function overlaps(a, b) {
+        const axes = tile => [[tile.cos, -tile.sin], [tile.sin, tile.cos]];
+        const radius = (tile, x, y) => (
+          tile.sourceWidth * Math.abs(x * tile.cos - y * tile.sin) +
+          tile.sourceHeight * Math.abs(x * tile.sin + y * tile.cos)
+        ) / 2;
+        return [...axes(a), ...axes(b)].every(([x, y]) => {
+          const distance = Math.abs((a.item.x - b.item.x) * x + (a.item.y - b.item.y) * y);
+          return distance + 1e-7 < radius(a, x, y) + radius(b, x, y);
+        });
+      }
+
+      let dismissedOverlap = '';
+      function updateOverlap() {
+        const pairs = [];
+        const names = new Set();
+        if (ready && freePlacement()) {
+          for (let i = 0; i < tiles.length; i++) {
+            for (let j = i + 1; j < tiles.length; j++) {
+              const a = tiles[i], b = tiles[j];
+              if (!overlaps(a, b)) continue;
+              pairs.push(a.item.id + '-' + b.item.id);
+              names.add(i + 1);
+              names.add(j + 1);
+            }
+          }
+        }
+        const key = pairs.join(',');
+        const warning = $('overlapWarning');
+        if (ready && key !== dismissedOverlap) dismissedOverlap = '';
+        warning.dataset.pairs = key;
+        warning.hidden = !key || key === dismissedOverlap;
+        if (!warning.hidden) $('overlapText').textContent =
+          'Image frames overlap (' + [...names].join(', ') + '). Select by filename to move one.';
+      }
+      $('dismissOverlap').onclick = () => {
+        dismissedOverlap = $('overlapWarning').dataset.pairs;
+        $('overlapWarning').hidden = true;
+      };
+
       function preview(error = '') {
         if (ready && freePlacement()) positionTiles();
         const guide = plateLimits();
         const { left, strip } = guide;
         const { minX, maxX, width } = placementLimits();
-        $('startHint').hidden = absoluteXY();
+        $('startHint').hidden = panning || absoluteXY();
+        $('startGesture').textContent = freePlacement() ? 'Start point' : 'Tap to set start';
         $('fitLabel').textContent = absoluteXY() ? 'Centre in usable area' : 'Centre in suggested area';
         $('px').min = minX;
         $('px').max = maxX;
@@ -1745,6 +1995,8 @@ Zażółć gęślą jaźń.</textarea>
         $('nozzleTarget').textContent = absoluteXY() && !error
           ? 'Nozzle at anchor (mm) · X ' + (nozzleAnchor()[0] / 1000) + ' / Y ' + (nozzleAnchor()[1] / 1000)
           : '';
+        const empty = tiles.filter(tile => tile.empty).map(tile => tile.item.name);
+        if (!error && empty.length) error = 'No strokes for ' + empty.join(', ') + '. Change the technique or threshold, or remove the image.';
         if (!error && !paths.length) {
           error = $('cut').disabled ? 'No marks. Check the image or line spacing.' :
             'No marks. Check the image or raise the threshold.';
@@ -1752,6 +2004,10 @@ Zażółć gęślą jaźń.</textarea>
         const color = outside ? '#b53321' : blue;
         const dimensionColor = document.documentElement.dataset.theme === 'night' ? '#7bcaff' : color;
         context.clearRect(0, 0, 1680, 1680);
+        context.save();
+        context.translate(840, 840);
+        context.scale(zoom, zoom);
+        context.translate(-canvasX(camera.x), -canvasY(camera.y));
         function line(x1, y1, x2, y2, stroke, width = 2) {
           context.strokeStyle = stroke;
           context.lineWidth = width;
@@ -1843,10 +2099,14 @@ Zażółć gęślą jaźń.</textarea>
             if (!tile.item) continue;
             const active = selected.has(tile.item);
             context.strokeStyle = active ? blue : '#48647a88';
-            context.lineWidth = active ? 5 : 2;
+            context.lineWidth = (active ? 5 : 2) / zoom;
             context.setLineDash(active ? [] : [10, 8]);
-            context.strokeRect(canvasX(x + tile.x), canvasY(top - tile.y),
-              tile.width * pixelsPerMm, tile.height * pixelsPerMm);
+            context.save();
+            context.translate(canvasX(tile.item.x), canvasY(tile.item.y));
+            context.rotate(tile.radians);
+            context.strokeRect(-tile.sourceWidth * 3, -tile.sourceHeight * 3,
+              tile.sourceWidth * pixelsPerMm, tile.sourceHeight * pixelsPerMm);
+            context.restore();
           }
         }
         context.restore();
@@ -1867,31 +2127,35 @@ Zażółć gęślą jaźń.</textarea>
           let markerX = canvasX(tipX),
             markerY = canvasY(tipY);
           context.beginPath();
-          context.arc(markerX, markerY, 17, 0, 2 * Math.PI);
+          context.arc(markerX, markerY, 17 / zoom, 0, 2 * Math.PI);
           context.strokeStyle = orange;
-          context.lineWidth = 5;
+          context.lineWidth = 5 / zoom;
           context.stroke();
-          line(markerX - 26, markerY, markerX + 26, markerY, orange, 4);
-          line(markerX, markerY - 26, markerX, markerY + 26, orange, 4);
+          const radius = 26 / zoom;
+          line(markerX - radius, markerY, markerX + radius, markerY, orange, 4 / zoom);
+          line(markerX, markerY - radius, markerX, markerY + radius, orange, 4 / zoom);
         }
         context.restore();
+        context.restore();
+        updateOverlap();
+        updateDuration(ready && !error);
         $('dims').textContent = ready ? widthMm.toFixed(1) + ' × ' + heightMm.toFixed(1) + ' mm' : '';
-        $('summary').textContent = ready && valid ? 'X ' + x.toFixed(1) +
+        $('summary').textContent = ready && !error ? 'X ' + x.toFixed(1) +
             '–' + (x + widthMm).toFixed(1) +
             ' mm   ·   Y ' + y.toFixed(1) +
             '–' + (y + heightMm).toFixed(1) +
             ' mm   ·   ' + paths.length.toLocaleString() +
-            ' strokes · ≈ ' + Math.max(1, Math.round(estimatedBytes / 1024)).toLocaleString() + ' KiB G-code' : '';
-        updateDuration(ready && !error);
+            ' strokes' + (plotCache ? ' · ' + (plotCache.blob.size / 1024).toFixed(1) + ' KiB' : '') : '';
         $('status').className = error ? 'bad' : '';
         $('status').textContent = error || (absoluteXY() ? 'Absolute XY · ' : 'Start at ') + (freePlacement() ? (absoluteXY() ? 'start' : 'orange marker') : anchorIndex ? 'bottom left' : 'centre') +
             ' · tip X ' + tipX +
             ' / Y ' + tipY +
             ' mm · hop ' + settingSummary('hop') + ' mm · ' + settingSummary('speed') + ' mm/s';
+        updateCheckHint(ready && !error);
         if (!error && !absoluteXY() && (Math.min(x, tipX) < guide.minX || Math.max(x + widthMm, tipX) > guide.maxX)) {
           $('status').textContent += ' · Check pen reach in the shaded area before plotting.';
         }
-        $('dry').disabled = $('save').disabled = !!error || !ready;
+        $('dry').disabled = $('save').disabled = !!error || !ready || !plotCache;
       }
 
       const absoluteXY = () => $('xyMode').selectedIndex === 1;
@@ -1905,7 +2169,8 @@ Zażółć gęślą jaźń.</textarea>
       }
 
       function settingSummary(id) {
-        const values = new Set(tiles.map(tile => Number(tile.settings[id])));
+        if (id === 'gap' && textMode()) return numberInput('leading');
+        const values = new Set(tiles.map(tile => id === 'gap' && tile.item?.vector ? 'vector' : Number(tile.settings[id])));
         return values.size > 1 ? 'mixed' : [...values][0];
       }
 
@@ -1938,9 +2203,9 @@ Zażółć gęślą jaźń.</textarea>
         }
         for (const { settings, item } of tiles) {
           const prefix = item ? item.name + ' · ' : '';
-          if (!validSetting(settings, 'tip')) return prefix + 'Set tip width to 0.05–5 mm.';
+          if (!validSetting(settings, 'tip')) return prefix + 'Set tip width to 0.05–5 mm in 0.05 mm steps.';
           if (!validSetting(settings, 'hop') || !validSetting(settings, 'speed')) {
-            return prefix + 'Set hop to 0.1–10 mm and speed to 1–100 mm/s.';
+            return prefix + 'Use 0.1–10 mm hop in 0.1 mm steps and whole speeds of 1–100 mm/s.';
           }
           if (settings.mode !== 2) continue;
           const ids = ['shade0', 'shade1', 'shade2', 'shade3'];
@@ -1953,9 +2218,35 @@ Zażółć gęślą jaźń.</textarea>
         return '';
       }
 
+      const fullRoute = () => $('checkMode').value === 'route';
+      function updateCheckHint(valid) {
+        const hops = tiles.map(tile => Number(tile.settings.hop));
+        const low = Math.min(...hops), high = Math.max(...hops);
+        const range = low === high ? String(high) : low + '–' + high;
+        $('checkHint').textContent = !valid ? '' : fullRoute()
+          ? 'Hops ' + range + ' mm · 50 mm return lift'
+          : 'Box only · ' + high + ' mm lift' + (low < high ? ' · job hops ' + range + ' mm' : '');
+      }
+      $('checkMode').onchange = () => updateCheckHint(ready && !$('save').disabled);
+
+      // Ender 3 motion limits in mm/s². These affect estimates only.
+      const xyAcceleration = 500;
+      const zAcceleration = 100;
+
+      // A short move has a triangular speed profile. Longer moves reach the requested speed.
+      function motionMinutes(distanceMm, feed, acceleration) {
+        const speed = feed / 60;
+        const seconds = distanceMm < speed * speed / acceleration
+          ? 2 * Math.sqrt(distanceMm / acceleration)
+          : distanceMm / speed + speed / acceleration;
+        return seconds / 60;
+      }
+
       // Marlin switches all axes together. Use G90 only for absolute XY and G91 for every Z move.
       // Integer micrometres keep rounding errors from accumulating across relative moves.
       function generateGCode(dry, timing = {}, estimateOnly = false) {
+        const route = dry && fullRoute();
+        const perimeter = dry && !route;
         const hop = settings => Math.round(settings.hop * 1000);
         const clearance = Math.max(...tiles.map(tile => hop(tile.settings)));
         const absolute = absoluteXY();
@@ -1964,6 +2255,8 @@ Zażółć gęślą jaźń.</textarea>
         // Nominal travel time from the rounded moves, starting at the chosen anchor.
         let minutes = 0;
         let xyFeed = 0;
+        let strokeLength = 0;
+        let strokeMinutes = 0;
         // Reuse the estimator without adding extra moves or waits to the plot.
         const estimate = {};
         if (!estimateOnly) generateGCode(dry, estimate, true);
@@ -1985,7 +2278,7 @@ Zażółć gęślą jaźń.</textarea>
         function reportProgress() {
           if (!commands || !estimate.minutes) return;
           const percent = Math.min(99, Math.floor(100 * minutes / estimate.minutes));
-          const remaining = Math.max(1, Math.ceil(estimate.minutes - minutes));
+          const remaining = Math.max(1, Math.ceil(estimate.minutes - minutes - 1e-10));
           if (percent === lastPercent && remaining === lastRemaining) return;
           if (lastPercent >= 0 && minutes - lastUpdate < 5 / 60) return;
           commands.push('M73 P' + percent + ' R' + remaining);
@@ -2009,7 +2302,7 @@ Zażółć gęślą jaźń.</textarea>
             minutes += 5 / 60000;
           }
           const feed = target > z ? 240 : 120;
-          minutes += Math.abs(target - z) / 1000 / feed;
+          minutes += motionMinutes(Math.abs(target - z) / 1000, feed, zAcceleration);
           commands?.push('G1 Z' + mm(target - z) + ' F' + feed);
           z = target;
           if (commands) reportProgress();
@@ -2018,8 +2311,18 @@ Zażółć gęślą jaźń.</textarea>
         function move([dx, dy], feed, tile) {
           const targetX = Math.round((tile ? tile.dx + dx : dx) * 1000);
           const targetY = Math.round((tile ? tile.dy - dy : dy) * 1000);
-          if (feed) xyFeed = feed;
-          minutes += Math.hypot(targetX - x, targetY - y) / 1000 / xyFeed;
+          // A new feed marks a travel move or the start of a continuous stroke.
+          // Avoid charging a full stop at each sampled point of a curve.
+          if (feed) {
+            xyFeed = feed;
+            strokeLength = 0;
+            strokeMinutes = 0;
+          }
+          const distance = Math.hypot(targetX - x, targetY - y) / 1000;
+          strokeLength += distance;
+          const elapsed = motionMinutes(strokeLength, xyFeed, xyAcceleration);
+          minutes += elapsed - strokeMinutes;
+          strokeMinutes = elapsed;
           setAbsolute(absolute);
           const commandX = absolute ? originX + targetX : targetX - x;
           const commandY = absolute ? originY + targetY : targetY - y;
@@ -2030,10 +2333,10 @@ Zażółć gęślą jaźń.</textarea>
         }
 
         reportProgress();
-        liftTo(dry ? clearance : hop(paths[0].settings));
+        liftTo(perimeter ? clearance : hop(paths[0].settings));
         // Establish the requested anchor even when the first stroke starts at [0, 0].
         if (absolute) move([0, 0], 1800);
-        if (dry) {
+        if (perimeter) {
           move(box[0], 1800);
           for (let i = 1; i < box.length; i++) move(box[i], i === 1 ? 600 : 0);
         } else {
@@ -2051,7 +2354,9 @@ Zażółć gęślą jaźń.</textarea>
               move(points[0], 1800, tile);
             }
             previous = settings;
-            liftTo(-Math.round(travel * 1000));
+            // Full-route checks keep the same XY moves and transfer heights.
+            // Replace every contact or pressure depth with this image's positive hop.
+            liftTo(route ? hop(settings) : -Math.round(travel * 1000));
             for (let i = 1; i < points.length; i++) move(points[i], i === 1 ? drawFeed : 0, tile);
           }
           liftTo(50000);
@@ -2065,27 +2370,53 @@ Zażółć gęślą jaźń.</textarea>
         return commands.join('\n') + '\n';
       }
 
-      // Run the same rounded moves as a download, without building command strings.
+      const techniques = ['solid', 'wave', 'pressure', 'density', 'portrait'];
+      function techniqueKey() {
+        if (textMode()) return 'handwriting';
+        if (!design.selectedIndex) return 'square';
+        const modes = tiles.map(tile => tile.item?.vector ? 'vector' : techniques[tile.settings.mode]);
+        return [...new Set(modes)].join('-');
+      }
+
+      let plotCache = null;
+      function clock(seconds) {
+        const total = Math.ceil(seconds - 1e-8);
+        const two = n => String(n).padStart(2, '0');
+        return Math.floor(total / 3600) + 'h ' + two(Math.floor(total / 60) % 60) + 'm ' + two(total % 60) + 's';
+      }
+
+      // Cache the actual download. Blob.size counts the encoded bytes including LCD commands.
+      // Delay formatting during a drag. Panning and zooming reuse the same file.
       function updateDuration(valid) {
         const output = $('duration');
-        if (!valid) {
+        if (!valid || (drag && !drag.pan)) {
+          plotCache = null;
           output.textContent = '—';
           output.title = '';
           return;
         }
-        const timing = {};
-        generateGCode(false, timing, true);
-        const seconds = Math.ceil(timing.minutes * 60);
-        const two = n => String(n).padStart(2, '0');
-        output.textContent = '≈ ' + Math.floor(seconds / 3600) + 'h ' +
-          two(Math.floor(seconds / 60) % 60) + 'm ' + two(seconds % 60) + 's';
-        output.title = 'Estimated plot time at commanded speeds. Filename rounds up to ' +
-          durationTag(timing.minutes).replace('_', ' ') + '.';
+        const key = JSON.stringify([revision, $('anchor').selectedIndex, absoluteXY(), nozzleAnchor(), numberInput('px'),
+          numberInput('py'), box, tiles.map(t => [t.dx, t.dy, t.settings])]);
+        if (plotCache?.key !== key) plotCache = { key, ...makeFile(false) };
+        const { minutes } = plotCache.timing;
+        output.textContent = '≈ ' + clock(minutes * 60);
+        output.title = 'Ender 3 / 3 Pro estimate · XY ' + xyAcceleration + ' mm/s², Z ' + zAcceleration + ' mm/s². Excludes initial positioning and firmware delays. Filename rounds up to ' +
+          durationTag(minutes).replace('_', ' ') + '.';
       }
 
       function durationTag(minutes) {
-        const total = Math.ceil(minutes);
+        const total = Math.ceil(minutes - 1e-10);
         return Math.floor(total / 60) + 'h_' + String(total % 60).padStart(2, '0') + 'm';
+      }
+
+      function makeFile(dry) {
+        const timing = {};
+        const code = generateGCode(dry, timing);
+        // Keep filenames short while distinguishing exports with the same rounded time.
+        let tag = 0;
+        for (let i = 0; i < code.length; i++) tag = (Math.imul(tag, 31) + code.charCodeAt(i)) >>> 0;
+        const blob = new Blob([code], { type: 'text/plain' });
+        return { timing, blob, tag: tag.toString(36) };
       }
 
       function download(dry) {
@@ -2094,11 +2425,17 @@ Zażółć gęślą jaźń.</textarea>
         const name = design.selectedIndex === 2
           ? uploads[0].name.replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]/g, '_') + (uploads.length > 1 ? '_plus' + (uploads.length - 1) : '')
           : ['square', 'lake', 'images', 'handwriting'][design.selectedIndex];
-        const timing = {};
-        const code = generateGCode(dry, timing);
-        link.download = (dry ? 'check_' : '') + name + '_' + durationTag(timing.minutes) +
+        if (!plotCache) return;
+        const { timing, blob, tag } = dry ? makeFile(true) : plotCache;
+        const prefix = dry ? (fullRoute() ? 'route_' : 'check_') : '';
+        const angles = freePlacement() ? uploads.map(item => item.angle) : [design.selectedIndex === 1 ? sampleAngle : 0];
+        const rotationList = new Set(angles).size === 1 ? [angles[0]] : angles;
+        const rotations = angles.some(Boolean) ? '_r' + rotationList.map(a => +a.toFixed(3)).join('-') : '';
+        const variant = design.selectedIndex === 1 || freePlacement() ? '_' + techniqueKey() : '';
+        link.download = prefix + Array.from(name).slice(0, 32).join('') + variant + (rotations.length <= 18 ? rotations : '_rotated') +
+          '_' + tag + '_' + durationTag(timing.minutes) +
           '_' + settingSummary('gap') + '_' + settingSummary('speed') + '.gcode';
-        link.href = URL.createObjectURL(new Blob([code], { type: 'text/plain' }));
+        link.href = URL.createObjectURL(blob);
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 3000);
       }
@@ -2139,7 +2476,7 @@ Zażółć gęślą jaźń.</textarea>
           label.textContent = (index + 1) + '. ' + item.name;
           label.setAttribute('aria-pressed', selected.has(item));
           label.onclick = e => {
-            selectImage(item, e.ctrlKey || e.metaKey);
+            selectImage(item, multiSelect || e.ctrlKey || e.metaKey);
             preferred = item;
           };
           const remove = document.createElement('button');
@@ -2151,6 +2488,8 @@ Zażółć gęślą jaźń.</textarea>
       }
 
       function reset() {
+        multiSelect = movingStart = panning = false;
+        sampleAngle = 0;
         $('size').value = defaultSizes[design.selectedIndex];
         selected.clear();
         if (design.selectedIndex === 2) {
@@ -2186,8 +2525,171 @@ Zażółć gęślą jaźń.</textarea>
         event.preventDefault();
         $('view').classList.remove('over');
         if (textMode()) return;
-        loadImages(Array.from(event.dataTransfer.files), platePoint(event));
+        const point = platePoint(event);
+        loadImages(Array.from(event.dataTransfer.files), insidePlate(point) ? point : undefined);
       };
+
+      // Treat SVG as a static image. Never insert imported markup into the page.
+      async function readSvg(file) {
+        if (file.size > 8000000) throw Error('SVG exceeds 8 MB');
+        const xml = await file.text();
+        if (/<!ENTITY|<\?xml-stylesheet/i.test(xml)) throw Error('Use a self-contained SVG');
+        const doc = new DOMParser().parseFromString(xml, 'image/svg+xml');
+        const root = doc.documentElement;
+        const ns = 'http://www.w3.org/2000/svg';
+        if (root.localName !== 'svg' || root.namespaceURI !== ns || doc.querySelector('parsererror')) {
+          throw Error('Invalid SVG document');
+        }
+        const elements = Array.from(doc.querySelectorAll('*'));
+        if (elements.length > 20000) throw Error('Simplify the SVG before importing');
+        for (const node of elements) {
+          if (/^(script|foreignObject|iframe|animate.*|set|discard|audio|video)$/i.test(node.localName)) {
+            throw Error('Only static SVG is supported');
+          }
+          for (const attr of node.attributes) {
+            if (/^on/i.test(attr.localName) ||
+                (attr.localName === 'href' && !attr.value.trim().startsWith('#'))) {
+              throw Error('Remove event handlers and embedded or linked resources');
+            }
+          }
+        }
+        const viewBox = root.viewBox.baseVal;
+        const hasBox = viewBox.width > 0 && viewBox.height > 0;
+        function length(name) {
+          const raw = root.getAttribute(name);
+          if (!raw || /%$/.test(raw)) return 0;
+          return root[name].baseVal.value;
+        }
+        let w = length('width'), h = length('height');
+        if (hasBox) {
+          const ratio = viewBox.width / viewBox.height;
+          if (!w) w = h ? h * ratio : viewBox.width;
+          if (!h) h = w / ratio;
+        }
+        if (!(w > 0 && h > 0 && Number.isFinite(w+h))) throw Error('Provide a viewBox or width and height');
+        if (!hasBox) root.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+        const factor = Math.min(1, 4096 / Math.max(w, h));
+        root.setAttribute('width', w * factor);
+        root.setAttribute('height', h * factor);
+        const blob = new Blob([new XMLSerializer().serializeToString(root)], { type: 'image/svg+xml' });
+        let lines = null;
+        try {
+          lines = svgContours(root, w / h);
+        } catch {
+          // Preserve the rendered appearance for artwork requiring the full SVG renderer.
+        }
+        return { blob, lines };
+      }
+
+      // Detached browser geometry handles Béziers and arcs. Split moves before sampling
+      // to avoid drawing a connecting chord between unrelated subpaths.
+      function svgContours(root, ratio) {
+        const box = root.viewBox.baseVal;
+        if (Math.abs(box.width / box.height / ratio - 1) > .001) return null;
+        const lines = [];
+        let budget = 180000;
+        function add(shape, matrix) {
+          const length = shape.getTotalLength();
+          if (!length) return;
+          const scale = Math.hypot(matrix.a, matrix.b, matrix.c, matrix.d);
+          const count = Math.ceil(1600 * length * scale / Math.max(box.width, box.height));
+          if (count * shape.getAttribute('d').length > 16000000) throw Error('Complex geometry');
+          if (!(count > 0)) return;
+          if ((budget -= count + 1) < 0) throw Error('Too many segments');
+          const line = [];
+          for (let i = 0; i <= count; i++) {
+            const p = shape.getPointAtLength(length * i / count).matrixTransform(matrix);
+            const x = (p.x - box.x) / box.width, y = (p.y - box.y) / box.height;
+            if (!Number.isFinite(x+y) || Math.min(x,y) < -1e-6 || Math.max(x,y) > 1.000001) {
+              throw Error('Geometry needs clipping');
+            }
+            line.push([Math.min(1, Math.max(0, x)), Math.min(1, Math.max(0, y))]);
+          }
+          // Remove redundant vertices on long straight runs, retaining corners.
+          const simple = [line[0]];
+          function split(start, end) {
+            const [x,y] = line[start];
+            const dx = line[end][0]-x, dy = line[end][1]-y;
+            let worst = .00008 ** 2, at = -1;
+            for (let i = start+1; i < end; i++) {
+              const u = line[i][0]-x, v = line[i][1]-y;
+              const t = Math.max(0, Math.min(1, (u*dx+v*dy)/(dx*dx+dy*dy || 1)));
+              const error = (u-t*dx)**2 + (v-t*dy)**2;
+              if (error > worst) { worst = error; at = i; }
+            }
+            if (at < 0) simple.push(line[end]);
+            else { split(start,at); split(at,end); }
+          }
+          split(0, line.length-1);
+          lines.push(simple);
+        }
+
+        // Convert primitives to paths without attaching the imported DOM to the document.
+        function primitive(node, tag) {
+          const n = key => {
+            const raw = node.getAttribute(key) || '0';
+            if (!Number.isFinite(Number(raw))) throw Error('Shape needs rendered units');
+            return Number(raw);
+          };
+          if (tag === 'line') return 'M' + [n('x1'),n('y1')] + 'L' + [n('x2'),n('y2')];
+          if (tag === 'polyline' || tag === 'polygon') {
+            return 'M' + node.getAttribute('points') + (tag === 'polygon' ? 'Z' : '');
+          }
+          if (tag === 'rect') {
+            if (n('rx') || n('ry')) throw Error('Rounded rectangle');
+            return 'M' + [n('x'),n('y')] + 'h' + n('width') + 'v' + n('height') + 'h' + (-n('width')) + 'Z';
+          }
+          const rx = n(tag === 'circle' ? 'r' : 'rx');
+          const ry = n(tag === 'circle' ? 'r' : 'ry');
+          const arc = 'a' + [rx, ry, 0, 1, 0] + ' ';
+          return 'M' + [n('cx') - rx, n('cy')] + arc + [2*rx,0] + arc + [-2*rx,0] + 'Z';
+        }
+
+        function visit(node, parent) {
+          const tag = node.localName;
+          if (['title','desc','metadata','defs','namedview'].includes(tag)) return;
+          if (node.getAttribute('display') === 'none' || node.style?.display === 'none' ||
+              node.getAttribute('visibility') === 'hidden' || node.getAttribute('opacity') === '0') return;
+          if (node !== root && !['g','path','rect','circle','ellipse','line','polygon','polyline'].includes(tag)) {
+            throw Error('Unsupported vector element');
+          }
+          if (node.hasAttribute('clip-path') || node.hasAttribute('mask') ||
+              /clip-path|mask:|transform:|visibility:|opacity:\s*0(?:;|$)/i.test(node.getAttribute('style') || '')) {
+            throw Error('Requires rendering');
+          }
+          const local = node.transform?.baseVal.consolidate()?.matrix;
+          const matrix = local ? parent.multiply(local) : parent;
+          if (node === root || tag === 'g') {
+            for (const child of node.children) visit(child, matrix);
+          } else if (tag === 'path') {
+            let x = 0, y = 0;
+            const data = node.getAttribute('d') || '';
+            if (data.length > 50000 || data.length * (data.match(/[a-z]/ig)?.length || 1) > 4000000) throw Error('Complex path');
+            for (let part of data.match(/[mM][^mM]*/g) || []) {
+              if (part[0] === 'm') {
+                const move = /^m\s*([-+]?(?:\d*\.\d+|\d+\.?\d*)(?:[eE][-+]?\d+)?)[\s,]*([-+]?(?:\d*\.\d+|\d+\.?\d*)(?:[eE][-+]?\d+)?)/.exec(part);
+                if (!move) throw Error('Invalid move');
+                const rest = part.slice(move[0].length).replace(/^[\s,]+/, '');
+                part = 'M' + (x + Number(move[1])) + ' ' + (y + Number(move[2])) +
+                  (/^[+\-.\d]/.test(rest) ? 'l' : '') + rest;
+              }
+              const path = document.createElementNS(root.namespaceURI, 'path');
+              path.setAttribute('d', part);
+              const end = path.getPointAtLength(path.getTotalLength());
+              x = end.x;
+              y = end.y;
+              add(path, matrix);
+            }
+          } else {
+            if (Array.from(node.attributes).some(a => /%$/.test(a.value))) throw Error('Relative lengths');
+            const path = document.createElementNS(root.namespaceURI, 'path');
+            path.setAttribute('d', primitive(node, tag));
+            add(path, matrix);
+          }
+        }
+        visit(root, root.createSVGMatrix());
+        return lines.length ? lines : null;
+      }
 
       async function loadImages(files, drop) {
         if (!files.length || loading) return;
@@ -2203,16 +2705,20 @@ Zażółć gęślą jaźń.</textarea>
         render();
         const failed = [];
         for (const file of files) {
-          const url = URL.createObjectURL(file);
+          let url;
           try {
+            const svg = file.type === 'image/svg+xml' || /[.]svg$/i.test(file.name)
+              ? await readSvg(file) : null;
+            url = URL.createObjectURL(svg ? svg.blob : file);
             const image = new Image();
             image.src = url;
             await image.decode();
-            added.push({ image, id: ++sequence, name: file.name, settings: { ...settings } });
-          } catch {
-            failed.push(file.name);
+            added.push({ image, id: ++sequence, name: file.name, settings: { ...settings },
+              angle: 0, svg, vector: false });
+          } catch (error) {
+            failed.push(file.name + ' (' + error.message + ')');
           } finally {
-            URL.revokeObjectURL(url);
+            if (url) URL.revokeObjectURL(url);
           }
         }
         loading = $('browse').disabled = false;
@@ -2275,9 +2781,9 @@ Zażółć gęślą jaźń.</textarea>
       function placementHints() {
         $('offsets').hidden = !absoluteXY();
         $('placementHint').textContent = absoluteXY()
-          ? 'With correct pen offsets, the drawing lands exactly where the build plate preview shows it.'
-          : freePlacement() ? 'Start at the orange marker. Drag artwork separately or Shift-click to move the start.'
-          : 'Move the pen to choose the drawing’s centre or bottom-left corner. X/Y only affect the preview.';
+          ? 'With measured offsets, the plot matches the plate preview.'
+          : freePlacement() ? 'Start at the orange marker. Use Move start or Shift-click to reposition it.'
+          : 'Jog the pen to the chosen anchor. X/Y only affect the preview.';
         $('startStep').textContent = absoluteXY()
           ? 'Verify offsets and set paper contact height. The pen lifts and moves to the specified tip coordinates automatically.'
           : freePlacement() ? 'Set the pen at the orange marker’s X/Y and lower it to paper contact.'
@@ -2332,6 +2838,80 @@ Zażółć gęślą jaźń.</textarea>
         resizeSelection();
       };
 
+      // Preview camera in bed millimetres. Neither placement nor export reads this state.
+      let zoom = 1, panning = false, multiSelect = false, movingStart = false;
+      const camera = { x: 110, y: 110 };
+      const insidePlate = point => point.x >= 0 && point.x <= 220 && point.y >= 0 && point.y <= 220;
+
+      function syncZoom() {
+        if (!freePlacement() || !uploads.length) movingStart = multiSelect = false;
+        if (uploads.length < 2) multiSelect = false;
+        $('multiSelect').hidden = !freePlacement() || uploads.length < 2;
+        $('moveStart').hidden = !freePlacement() || !uploads.length;
+        $('multiSelect').setAttribute('aria-pressed', String(multiSelect));
+        $('moveStart').textContent = movingStart ? 'Tap plate' : 'Move start';
+        $('moveStart').setAttribute('aria-pressed', String(movingStart));
+        $('zoomValue').value = Math.round(100 * zoom) + '%';
+        $('zoomOut').disabled = zoom === 1;
+        $('panHint').hidden = !panning;
+        $('startHint').hidden = panning || absoluteXY();
+        $('zoomIn').disabled = zoom === 8;
+        $('pan').setAttribute('aria-pressed', String(panning));
+        view.style.touchAction = panning || freePlacement() ? 'none' : 'manipulation';
+        view.style.cursor = panning ? 'grab' : 'crosshair';
+      }
+
+      function redrawZoom() {
+        const edge = 140 * (1 - 1 / zoom);
+        for (const axis of ['x', 'y']) {
+          camera[axis] = Math.max(110 - edge, Math.min(110 + edge, camera[axis]));
+        }
+        if (ready) preview();
+      }
+
+      function setZoom(next, focus = camera) {
+        const prior = zoom;
+        zoom = Math.max(1, Math.min(8, next));
+        for (const axis of ['x', 'y']) camera[axis] += (focus[axis] - camera[axis]) * (1 - prior / zoom);
+        if (zoom === 1) panning = false;
+        syncZoom();
+        redrawZoom();
+      }
+
+      $('zoomIn').onclick = () => setZoom(zoom * 2);
+      $('zoomOut').onclick = () => setZoom(zoom / 2);
+      $('zoomReset').onclick = () => setZoom(1);
+      function chooseTool(tool) {
+        panning = tool === 'pan' && !panning;
+        multiSelect = tool === 'multi' && !multiSelect;
+        movingStart = tool === 'start' && !movingStart;
+        if (panning && zoom === 1) return setZoom(1.5);
+        syncZoom();
+      }
+      $('pan').onclick = () => chooseTool('pan');
+      $('multiSelect').onclick = () => chooseTool('multi');
+      $('moveStart').onclick = () => chooseTool('start');
+      $('view').onwheel = event => {
+        if (!event.shiftKey || !event.deltaY) return;
+        event.preventDefault();
+        setZoom(zoom * (event.deltaY < 0 ? 2 : .5), platePoint(event));
+      };
+      $('view').onkeydown = event => {
+        const step = event.shiftKey ? 1 : .1;
+        const delta = { ArrowRight: [step, 0], ArrowLeft: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[event.key];
+        if (!delta || !freePlacement() || !selected.size || !ready || drag) return;
+        event.preventDefault();
+        const boundsNow = bounds(selected);
+        const [dx, dy] = delta;
+        if (boundsNow.left + dx < 0 || boundsNow.bottom + dy < 0 ||
+            boundsNow.right + dx > 220 || boundsNow.top + dy > 220) return;
+        for (const item of selected) {
+          item.x = +(item.x + dx).toFixed(5);
+          item.y = +(item.y + dy).toFixed(5);
+        }
+        preview();
+      };
+
       const view = $('view');
       let drag = null;
       let preferred = null;
@@ -2340,16 +2920,18 @@ Zażółć gęślą jaźń.</textarea>
         const rect = view.getBoundingClientRect();
         const side = Math.min(rect.width, rect.height);
         return {
-          x: 110 + (event.clientX - rect.left - rect.width / 2) * 280 / side,
-          y: 110 - (event.clientY - rect.top - rect.height / 2) * 280 / side
+          x: camera.x + (event.clientX - rect.left - rect.width / 2) * 280 / (side * zoom),
+          y: camera.y - (event.clientY - rect.top - rect.height / 2) * 280 / (side * zoom)
         };
       }
 
       function imageAt(point) {
         if (!freePlacement()) return null;
         const contains = item => {
-          const { width, height } = dimensions(item.image, item.size);
-          return Math.abs(point.x - item.x) <= width / 2 && Math.abs(point.y - item.y) <= height / 2;
+          const r = rotatedSize(item.image, item.size, item.angle);
+          const x = point.x - item.x, y = item.y - point.y;
+          return Math.abs(x * r.cos + y * r.sin) <= r.sourceWidth / 2 &&
+            Math.abs(y * r.cos - x * r.sin) <= r.sourceHeight / 2;
         };
         // A filename click lets the user reach an image covered by another one.
         const current = selected.size === 1 && selected.values().next().value;
@@ -2359,13 +2941,21 @@ Zażółć gęślą jaźń.</textarea>
       view.onpointerdown = event => {
         if (event.button !== 0 || drag || loading) return;
         const point = platePoint(event);
-        if (!freePlacement() || event.shiftKey) {
+        if (panning) {
+          view.setPointerCapture(event.pointerId);
+          drag = { id: event.pointerId, pan: true, point, x: camera.x, y: camera.y };
+          view.style.cursor = 'grabbing';
+          return;
+        }
+        if (!insidePlate(point)) return;
+        if (!freePlacement() || event.shiftKey || movingStart) {
+          if (movingStart) chooseTool(null);
           for (const axis of ['x', 'y']) $('p' + axis).value = Math.max(0, Math.min(220, Math.round(point[axis])));
           return ready ? preview() : render();
         }
         const item = imageAt(point);
         preferred = null;
-        const toggle = event.ctrlKey || event.metaKey;
+        const toggle = multiSelect || event.ctrlKey || event.metaKey;
         if (!item || toggle) return selectImage(item, item && toggle);
         view.setPointerCapture(event.pointerId);
         drag = { id: event.pointerId, item, point, x: item.x, y: item.y };
@@ -2376,12 +2966,18 @@ Zażółć gęślą jaźń.</textarea>
       view.onpointermove = event => {
         const point = platePoint(event);
         if (!drag) {
-          view.style.cursor = !event.shiftKey && imageAt(point) ? 'grab' : 'crosshair';
+          view.style.cursor = panning ? 'grab' : !movingStart && !multiSelect && !event.shiftKey && imageAt(point) ? 'grab' : 'crosshair';
           return;
         }
         if (event.pointerId !== drag.id) return;
+        if (drag.pan) {
+          camera.x += drag.point.x - point.x;
+          camera.y += drag.point.y - point.y;
+          redrawZoom();
+          return;
+        }
         const { item } = drag;
-        const { width, height } = dimensions(item.image, item.size);
+        const { width, height } = rotatedSize(item.image, item.size, item.angle);
         function limit(value, extent) {
           return Math.max(extent / 2, Math.min(220 - extent / 2, +value.toFixed(3)));
         }
@@ -2392,13 +2988,14 @@ Zażółć gęślą jaźń.</textarea>
 
       view.onpointerup = view.onpointercancel = view.onlostpointercapture = event => {
         if (drag?.id !== event.pointerId) return;
-        if (event.type === 'pointercancel') {
+        if (event.type === 'pointercancel' && !drag.pan) {
           drag.item.x = drag.x;
           drag.item.y = drag.y;
-          if (ready) preview();
         }
+        const movedArtwork = !drag.pan;
         drag = null;
-        view.style.cursor = 'crosshair';
+        if (movedArtwork && ready) preview();
+        view.style.cursor = panning ? 'grab' : 'crosshair';
       };
 
       $('xyMode').onchange();
