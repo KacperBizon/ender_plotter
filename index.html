@@ -1,16 +1,56 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="night">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Ender pen studio · Live time</title>
+    <title>Ender Plotter</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%20fill%3D%22none%22%20stroke%3D%22%23159fe9%22%20stroke-width%3D%222.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%203h6v17l-3%206-3-6zM4%2019h6M10%206h17l2%2011H10M18%209l-2%205m8-5-2%205M3%209h9%22/%3E%3Cpath%20d%3D%22M7%2029c5-4%208%202%2014-2s6%200%209%200%22/%3E%3C/svg%3E">
     <style>
+      :root {
+        color-scheme: light;
+        --panel: white;
+        --page: #eef5fa;
+        --text: #15334b;
+        --muted: #48647a;
+        --border: #d4e3ef;
+        --heading: #196998;
+        --divider: #99bed7;
+        --field-border: #b6ccdd;
+        --field: #f8fbfe;
+        --tint: #e3f2fc;
+        --accent-text: #15547c;
+        --time: #103955;
+        --status: #eaf5fd;
+        --warning: #fff1dc;
+        --warning-text: #793604;
+        --marker: #df5816;
+      }
+      :root[data-theme="night"] {
+        color-scheme: dark;
+        --panel: #162536;
+        --page: #0d1521;
+        --text: #e8f1fb;
+        --muted: #b1c6da;
+        --border: #2c4257;
+        --heading: #7bcaff;
+        --divider: #365b75;
+        --field-border: #435f78;
+        --field: #101e2d;
+        --tint: #233f57;
+        --accent-text: #afe0ff;
+        --time: #f3f9ff;
+        --status: #1d354a;
+        --warning: #48331e;
+        --warning-text: #ffdaaa;
+        --marker: #ff9559;
+      }
+
       * {
         box-sizing: border-box;
       }
       body {
-        background: #eef5fa;
-        color: #15334b;
+        background: var(--page);
+        color: var(--text);
         font: 15px/1.45 system-ui,sans-serif;
         margin: 0 auto;
         padding: 18px;
@@ -38,7 +78,7 @@
       }
       small, .hint {
         font-size: 13px;
-        color: #48647a;
+        color: var(--muted);
       }
       main {
         display: grid;
@@ -48,8 +88,8 @@
       }
 
       section, article {
-        background: white;
-        border: 1px solid #d4e3ef;
+        background: var(--panel);
+        border: 1px solid var(--border);
         border-radius: 16px;
         padding: 18px;
       }
@@ -63,15 +103,15 @@
         padding: 0;
         min-width: 0;
       }
-      legend, header small {
-        color: #196998;
+      legend {
+        color: var(--heading);
         font-weight: 700;
         letter-spacing: 1.5px;
         font-size: 12px;
         padding: 0;
       }
       legend {
-        border-top: 2px solid #99bed7;
+        border-top: 2px solid var(--divider);
         padding-top: 12px;
         width: 100%;
       }
@@ -99,8 +139,8 @@
         display: block;
         padding: 7px;
         border-radius: 7px;
-        border: 1px solid #b6ccdd;
-        background: #f8fbfe;
+        border: 1px solid var(--field-border);
+        background: var(--field);
         margin-top: 4px;
       }
       input[type=range] {
@@ -126,8 +166,8 @@
         cursor: default;
       }
       #dry, #fit, #pageCentre {
-        background: #e3f2fc;
-        color: #15547c;
+        background: var(--tint);
+        color: var(--accent-text);
       }
       #fit, #pageCentre {
         align-self: stretch;
@@ -149,7 +189,7 @@
         margin: 8px 0;
       }
       output {
-        color: #196998;
+        color: var(--heading);
         font-weight: 650;
       }
 
@@ -168,15 +208,15 @@
         gap: 7px;
         padding: 5px 10px;
         border-radius: 7px;
-        background: #e3f2fc;
-        color: #15547c;
+        background: var(--tint);
+        color: var(--accent-text);
         font-weight: 650;
         font-size: 13px;
         margin-left: auto;
         white-space: nowrap;
       }
       #duration {
-        color: #103955;
+        color: var(--time);
         margin-left: auto;
         white-space: nowrap;
         text-align: right;
@@ -189,11 +229,11 @@
       #status {
         border-radius: 8px;
         padding: 10px;
-        background: #eaf5fd;
+        background: var(--status);
       }
       #status.bad, .warn {
-        background: #fff1dc;
-        color: #793604;
+        background: var(--warning);
+        color: var(--warning-text);
       }
       .warn {
         padding: 10px;
@@ -201,7 +241,7 @@
         font-size: 13px;
       }
       .dot {
-        color: #df5816;
+        color: var(--marker);
       }
       #dims {
         font-variant-numeric: tabular-nums;
@@ -225,8 +265,8 @@
         width: auto;
         padding: 3px 8px;
         margin: 0;
-        color: #15547c;
-        background: #e3f2fc;
+        color: var(--accent-text);
+        background: var(--tint);
       }
       #files button:first-child { flex: 1; min-width: 0; text-align: left; }
       #files button[aria-pressed="true"] { background: #2c84b6; color: white; }
@@ -271,7 +311,7 @@
           gap: 14px;
         }
         .settings-group + .settings-group {
-          border-left: 2px solid #99bed7;
+          border-left: 2px solid var(--divider);
           padding-left: 14px;
         }
         .settings-group fieldset:first-child legend { border: 0; padding-top: 0; }
@@ -316,12 +356,43 @@
           max-height: 55vh;
         }
       }
+
+      .theme-switch {
+        display: flex;
+        padding: 3px;
+        border: 1px solid var(--border);
+        background: var(--panel);
+        border-radius: 12px;
+      }
+      .theme-switch button {
+        width: 66px;
+        background: transparent;
+        color: var(--muted);
+        font-size: 13px;
+        margin: 0;
+        padding: 6px 0;
+        border-radius: 9px;
+      }
+      .theme-switch button[aria-pressed="true"] {
+        background: #2C84B6;
+        color: white;
+      }
+      .theme-switch button:focus-visible { outline: 2px solid var(--heading); }
+      :root[data-theme="night"] input { accent-color: #69c5fa; }
+      :root[data-theme="night"] .swatch { outline: 1px solid #879bb0; }
+      @media (max-width: 380px) {
+        h1 { font-size: 21px; }
+        .theme-switch button { width: 52px; }
+      }
     </style>
   </head>
   <body>
     <header>
-      <h1>Ender pen studio</h1>
-      <small>ENDER 3 PRO &nbsp; / &nbsp; LIVE TIME</small>
+      <h1>Ender Plotter</h1>
+      <div class="theme-switch" role="group" aria-label="Colour theme">
+        <button id="dayTheme" type="button" aria-pressed="false">Day</button>
+        <button id="nightTheme" type="button" aria-pressed="true">Night</button>
+      </div>
     </header>
     <main>
       <section>
@@ -514,7 +585,7 @@ Zażółć gęślą jaźń.</textarea>
                 <option value=".10">0.100 mm</option>
               </select>
             </label>
-            <p class="warn">
+            <p class="warn" id="pressureWarning" hidden>
               Rigid mount? Use 0 mm and density hatching. Extra travel needs a spring mount,
               nozzle clearance and room to lower Z. Test on scrap.
             </p>
@@ -557,6 +628,16 @@ Zażółć gęślą jaźń.</textarea>
         design = $('design'),
         mode = $('mode'),
         ctx = $('view').getContext('2d');
+      function setTheme(theme) {
+        document.documentElement.dataset.theme = theme;
+        $('dayTheme').setAttribute('aria-pressed', String(theme === 'day'));
+        $('nightTheme').setAttribute('aria-pressed', String(theme === 'night'));
+        // Refresh axis labels without regenerating the artwork or changing its settings.
+        if (ready) preview();
+      }
+      $('dayTheme').onclick = () => setTheme('day');
+      $('nightTheme').onclick = () => setTheme('night');
+
       const demo = document.createElement('canvas');
       demo.width = demo.height = 1600;
       // Alpine lake, original test drawing. Dedicated to the public domain under CC0 1.0.
@@ -1211,9 +1292,20 @@ Zażółć gęślą jaźń.</textarea>
         }
       }
 
+      function usesExtraTravel(settings) {
+        if (settings.mode === 2) {
+          return ['shade0', 'shade1', 'shade2', 'shade3'].some(id => Number(settings[id]) > 0);
+        }
+        return Number(settings.pressure) > 0;
+      }
+
       function describeSelection() {
         const group = Array.from(selected);
         const active = design.selectedIndex === 2 && group.length;
+        const extraTravel = active
+          ? group.some(item => usesExtraTravel(item.settings))
+          : pressureMode() ? usesExtraTravel(readSettings()) : numberInput('pressure') > 0;
+        $('pressureWarning').hidden = !extraTravel;
         $('selection').hidden = !active;
         const sizesDiffer = active && group.some(item => item.size !== group[0].size);
         for (const id of ['size', 'scale', 'pct']) {
@@ -1632,7 +1724,7 @@ Zażółć gęślą jaźń.</textarea>
           top = y + heightMm;
         const context = ctx,
           blue = '#2C84B6',
-          gray = '#48647a',
+          gray = document.documentElement.dataset.theme === 'night' ? '#bfd3e6' : '#48647a',
           orange = '#d8500a';
         const valid = ['px', 'py'].every(id => $(id).value && $(id).checkValidity());
         if (!valid) {
@@ -1658,6 +1750,7 @@ Zażółć gęślą jaźń.</textarea>
             'No marks. Check the image or raise the threshold.';
         }
         const color = outside ? '#b53321' : blue;
+        const dimensionColor = document.documentElement.dataset.theme === 'night' ? '#7bcaff' : color;
         context.clearRect(0, 0, 1680, 1680);
         function line(x1, y1, x2, y2, stroke, width = 2) {
           context.strokeStyle = stroke;
@@ -1759,9 +1852,9 @@ Zażółć gęślą jaźń.</textarea>
         context.restore();
         if (ready && valid && !outside) {
           function dim(p, q, v) {
-            line(p, 115, q, 115, color, 3);
-            for (let n of [p, q]) line(n, 96, n, 134, color, 3);
-            label(v.toFixed(1) + ' mm', Math.min(1490, Math.max(190, (p + q) / 2)), 62, 36, color);
+            line(p, 115, q, 115, dimensionColor, 3);
+            for (let n of [p, q]) line(n, 96, n, 134, dimensionColor, 3);
+            label(v.toFixed(1) + ' mm', Math.min(1490, Math.max(190, (p + q) / 2)), 62, 36, dimensionColor);
           }
           dim(canvasX(x), canvasX(x + widthMm), widthMm);
           context.save();
