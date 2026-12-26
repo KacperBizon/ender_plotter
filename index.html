@@ -611,6 +611,8 @@ Zażółć gęślą jaźń.</textarea>
                 <label>Seed<input id="hatchSeed" type="number" min="0" max="4294967295" value="42"></label>
                 <label class="row"><input id="cross" type="checkbox" checked>Cross-hatch shadows</label>
                 <label class="row"><input id="straight" type="checkbox">Straight hatching</label>
+                <label class="row"><input id="continuous" type="checkbox">Minimize Z hops</label>
+                <small>Join nearby hatch lines with short pen strokes in shaded areas. Check the preview for darker edges.</small>
               </div>
               <div id="thresholdControls">
                 <label class="row" for="cut">Black threshold <output id="level">140</output></label>
@@ -1150,6 +1152,68 @@ Zażółć gęślą jaźń.</textarea>
           return (x - p[0] - t*dx) ** 2 + (y - p[1] - t*dy) ** 2;
         }
 
+        // Grow chains from both ends within one image and one shading pass.
+        // Four-row density bands can put neighboring lines four pitches apart.
+        function joinHatches(lines, gap, width, tone) {
+          const reach = Math.min(2.5, 4.5 * gap);
+          const stride = Math.ceil(width / reach) + 3;
+          const bins = new Map();
+          const used = new Uint8Array(lines.length);
+          const cell = ([x, y]) => Math.floor(x / reach) + stride * Math.floor(y / reach);
+          for (const [i, line] of lines.entries()) {
+            for (const point of [line[0], line.at(-1)]) {
+              const key = cell(point);
+              if (!bins.has(key)) bins.set(key, []);
+              bins.get(key).push({ i, point });
+            }
+          }
+
+          function shaded([x, y], [u, v], distance) {
+            const steps = Math.max(2, Math.ceil(distance / Math.min(.08, gap / 2)));
+            for (let j = 1; j < steps; j++) {
+              if (!tone(x + (u-x)*j/steps, y + (v-y)*j/steps)) return false;
+            }
+            return true;
+          }
+
+          function extend(chain) {
+            while (true) {
+              const end = chain.at(-1);
+              const key = cell(end);
+              let best = null, nearest = reach;
+              for (let row = -1; row <= 1; row++) {
+                for (let col = -1; col <= 1; col++) {
+                  const bin = bins.get(key + row * stride + col);
+                  if (!bin) continue;
+                  for (const candidate of bin) {
+                    if (used[candidate.i]) continue;
+                    const p = candidate.point;
+                    const d = Math.hypot(p[0]-end[0], p[1]-end[1]);
+                    if (d >= nearest || !shaded(end, p, d)) continue;
+                    nearest = d;
+                    best = candidate;
+                  }
+                }
+              }
+              if (!best) return;
+              used[best.i] = 1;
+              const next = lines[best.i];
+              if (best.point !== next[0]) next.reverse();
+              for (const point of next) chain.push(point);
+            }
+          }
+
+          const chains = [];
+          for (const [i, line] of lines.entries()) {
+            if (used[i]) continue;
+            used[i] = 1;
+            extend(line);
+            extend(line.reverse());
+            chains.push(line.reverse());
+          }
+          return chains;
+        }
+
         function layer(field, job, pass, budget) {
           const { dark, a, b, w, h } = field;
           const { width, height, settings } = job;
@@ -1160,7 +1224,7 @@ Zażółć gęślą jaźń.</textarea>
           const random = stream(+settings.hatchSeed, job.tileId, pass);
           const phase = strength ? random() * Math.PI * 2 : 0;
           const straight = settings.straight;
-          const paths = [];
+          let paths = [];
           const cells = new Map(), pitch = 2 * gap, stride = Math.ceil(width / pitch) + 10;
           const inside = (x, y) => x >= 0 && y >= 0 && x <= width && y <= height;
 
@@ -1309,6 +1373,8 @@ Zażółć gęślą jaźń.</textarea>
             if (run.length) accept(run);
           }
 
+          if (settings.continuous) paths = joinHatches(paths, gap, width, tone);
+
           // Keep the serpentine seed order, choosing the nearest end in a local window.
           for (let i = 1; i < paths.length; i++) {
             const [x,y] = paths[i-1].at(-1);
@@ -1351,7 +1417,7 @@ Zażółć gęślą jaźń.</textarea>
       let sampleAngle = 0;
       const uploads = [];
       const selected = new Set();
-      const fields = ['mode', 'gap', 'tip', 'cut', 'hop', 'speed', 'pressure', 'shade0', 'shade1', 'shade2', 'shade3', 'hatchSeed', 'variation', 'cross', 'straight'];
+      const fields = ['mode', 'gap', 'tip', 'cut', 'hop', 'speed', 'pressure', 'shade0', 'shade1', 'shade2', 'shade3', 'hatchSeed', 'variation', 'cross', 'straight', 'continuous'];
       const readSettings = () => Object.fromEntries(fields.map(id => [id, id === 'mode' ? mode.selectedIndex : $(id).type === 'checkbox' ? $(id).checked : $(id).value]));
       const defaults = readSettings();
       let tiles = [];
@@ -1721,8 +1787,8 @@ Zażółć gęślą jaźń.</textarea>
         const { image, width, height, item, settings } = tile;
         const tileId = item?.id || 0;
         const key = [tileId, width, height].join('/');
-        const { gap, hatchSeed, variation, straight, cross } = settings;
-        const signature = [key, gap, hatchSeed, variation, straight, cross].join('/');
+        const { gap, hatchSeed, variation, straight, cross, continuous } = settings;
+        const signature = [key, gap, hatchSeed, variation, straight, cross, continuous].join('/');
         const cached = portraitCache.get(image);
         if (cached?.signature === signature) return cached.paths;
         if (!validSetting(settings, 'hatchSeed')) throw Error('Use an integer portrait seed from 0 to 4294967295.');
@@ -2145,7 +2211,8 @@ Zażółć gęślą jaźń.</textarea>
             ' mm   ·   Y ' + y.toFixed(1) +
             '–' + (y + heightMm).toFixed(1) +
             ' mm   ·   ' + paths.length.toLocaleString() +
-            ' strokes' + (plotCache ? ' · ' + (plotCache.blob.size / 1024).toFixed(1) + ' KiB' : '') : '';
+            ' strokes' + (plotCache ? ' · ' + plotCache.timing.hops.toLocaleString() +
+              ' Z hops · ' + (plotCache.blob.size / 1024).toFixed(1) + ' KiB' : '') : '';
         $('status').className = error ? 'bad' : '';
         $('status').textContent = error || (absoluteXY() ? 'Absolute XY · ' : 'Start at ') + (freePlacement() ? (absoluteXY() ? 'start' : 'orange marker') : anchorIndex ? 'bottom left' : 'centre') +
             ' · tip X ' + tipX +
@@ -2260,6 +2327,7 @@ Zażółć gęślą jaźń.</textarea>
         // Reuse the estimator without adding extra moves or waits to the plot.
         const estimate = {};
         if (!estimateOnly) generateGCode(dry, estimate, true);
+        let hops = 0;
         let lastUpdate = 0;
         let lastPercent = -1;
         let lastRemaining = -1;
@@ -2350,6 +2418,7 @@ Zażółć gęślą jaźń.</textarea>
             const startY = tile ? tile.dy - v : v;
             // Adjacent tones can change depth in place. Lift before crossing any gap.
             if (previous !== settings || Math.round(startX * 1000) !== x || Math.round(startY * 1000) !== y) {
+              if (previous) hops++;
               liftTo(previous && previous !== settings ? Math.max(hop(previous), hop(settings)) : hop(settings));
               move(points[0], 1800, tile);
             }
@@ -2365,6 +2434,7 @@ Zażółć gęślą jaźń.</textarea>
         if (dry) liftTo(0);
         setAbsolute(false);
         commands?.push('M400', 'M73 P100 R0', 'M77', 'M117 Plot complete');
+        timing.hops = hops;
         timing.minutes = minutes;
         if (estimateOnly) return;
         return commands.join('\n') + '\n';
@@ -2801,7 +2871,7 @@ Zażółć gęślą jaźń.</textarea>
       for (const id of fields.slice(1)) {
         $(id).oninput = () => {
           updateSettings([id]);
-          if (['cut', 'variation', 'hatchSeed', 'cross', 'straight', 'gap'].includes(id)) {
+          if (['cut', 'variation', 'hatchSeed', 'cross', 'straight', 'continuous', 'gap'].includes(id)) {
             $('variationValue').textContent = $('variation').value + '%';
             $('level').textContent = $('cut').value;
             return schedule();
